@@ -1,6 +1,6 @@
-# TPU BitNetMCU 8-bit Model Verilator Simulation
+# TPU BitNetMCU 4-bit FC Model Verilator Simulation
 
-This directory contains a Verilator-based simulation testbench for running the BitNetMCU 8-bit quantized model on the Chisel-based TPU hardware accelerator.
+This directory contains a Verilator-based simulation testbench for running the BitNetMCU 4-bit fully connected (FC) model on the Chisel-based TPU hardware accelerator.
 
 **Features:**
 - Full MNIST dataset testing support (up to 10,000 samples)
@@ -12,16 +12,16 @@ This directory contains a Verilator-based simulation testbench for running the B
 
 ## Overview
 
-The testbench simulates a fully connected neural network (MNIST classifier) running on a 4×4 systolic array TPU. The model uses 8-bit quantized weights and processes matrix multiplications in hardware.
+The testbench simulates a fully connected neural network (MNIST classifier) running on a 4×4 systolic array TPU. The model uses 4-bit symmetric quantized weights with 8-bit activations, and processes matrix multiplications in hardware. Inputs are 16×16 images (256 pixels).
 
 ### Model Architecture
 
-The model (`BitNetMCU_model_8bit.h`) contains 4 fully connected layers:
+The model (`BitNetMCU_model_fc.h`) contains 4 fully connected layers:
 
-- **Layer L3**: 784 inputs → 256 outputs
-- **Layer L5**: 128 inputs → 784 outputs
-- **Layer L7**: 16 inputs → 128 outputs
-- **Layer L9**: 10 inputs → 16 outputs (classification layer)
+- **Layer L1**: 256 inputs → 64 outputs
+- **Layer L2**: 64 inputs → 64 outputs
+- **Layer L3**: 64 inputs → 64 outputs
+- **Layer L4**: 64 inputs → 10 outputs (classification layer)
 
 Each layer is followed by ReLU activation and normalization to 8-bit values.
 
@@ -58,14 +58,14 @@ Each layer is followed by ReLU activation and normalization to 8-bit values.
 - `tpu_sim.cpp`: Main C++ testbench for Verilator
 - `Makefile`: Build configuration
 - `../generated_testharness/TPUTestHarnessGen.v`: Generated Verilog from Chisel
-- `../BitNetMCU_model_8bit.h`: 8-bit quantized model weights
+- `BitNetMCU_model_fc.h`: 4-bit FC model weights
 
 ## Building
 
 ### Prerequisites
 
 - Verilator 5.020 or later
-- G++ with C++11 support
+- G++ with C++14 support
 - Make
 - Python 3 with PyTorch (optional, for full MNIST dataset)
 
@@ -141,22 +141,41 @@ make run-trace
 
 ## Performance Results
 
-From a test run with 10 samples:
+Example results from a full 10,000-sample run:
 
 ```
-Accuracy: 20.00% (2/10 correct)
+Correct predictions: 9766 / 10000
+Accuracy: 97.66%
+
+Per-Class Accuracy:
+Class | Total | Correct | Accuracy
+------+-------+---------+---------
+  0   |   980 |    968  |  98.78%
+  1   |  1135 |   1130  |  99.56%
+  2   |  1032 |   1004  |  97.29%
+  3   |  1010 |    995  |  98.51%
+  4   |   982 |    971  |  98.88%
+  5   |   892 |    879  |  98.54%
+  6   |   958 |    930  |  97.08%
+  7   |  1028 |   1012  |  98.44%
+  8   |   974 |    916  |  94.05%
+  9   |  1009 |    961  |  95.24%
 
 Performance Metrics:
-  Avg cycles/inference: 101,680 cycles
-  Simulation time: 0.38 seconds
-  Throughput: 26.0 inferences/sec
+  Total inferences: 10000
+  Total cycles: 1584000000
+  Avg cycles/inference: 158400
+  Min cycles: 158400
+  Max cycles: 158400
+  Simulation time: 147.86 seconds
+  Throughput: 67.6 inferences/sec
 ```
 
 **Layer Breakdown:**
-- Layer L3: 784 → 256 (majority of computation)
-- Layer L5: 128 → 784
-- Layer L7: 16 → 128
-- Layer L9: 10 → 16
+- Layer L1: 256 → 64 (majority of computation)
+- Layer L2: 64 → 64
+- Layer L3: 64 → 64
+- Layer L4: 64 → 10
 
 **Note**: Cycle count includes:
 - Matrix buffer loading overhead
@@ -200,7 +219,7 @@ The output of one layer becomes the input to the next, creating a complete neura
 
 1. **Tile Size**: Limited to 4×4 tiles, larger matrices require tiling
 2. **Buffer Size**: 256 words limits maximum matrix dimensions
-3. **8-bit Precision**: Quantized weights may lose some accuracy
+3. **4-bit Precision**: Quantized weights may lose some accuracy
 4. **Software Activation**: ReLU/normalization done in software (could be accelerated)
 
 ## Full MNIST Dataset Testing
@@ -257,6 +276,19 @@ The testbench uses random sampling for efficiency:
 - Selects N samples uniformly from the full dataset
 - Uses configurable seed for reproducibility
 - Provides statistical confidence with faster turnaround
+
+### Determinism and Validation Notes
+
+Full-dataset results are deterministic because the weights, inputs, and hardware path are fixed. If you run `--all`, you should see the same accuracy every time. To sanity-check that the full dataset is actually being used:
+
+```bash
+./obj_dir/VTPUTestHarnessGen -n 100 --seed 1
+./obj_dir/VTPUTestHarnessGen -n 100 --seed 2
+```
+
+Different seeds should give slightly different accuracies on subsets. You can also verify the banner reports "Dataset size: 10000 samples" when built with `USE_FULL_MNIST_DATA`.
+
+For cross-validation, compare TPU predictions against BitNetMCU's C inference on the same `mnist_test_data_full.h` inputs to confirm per-sample agreement.
 
 Example:
 ```bash

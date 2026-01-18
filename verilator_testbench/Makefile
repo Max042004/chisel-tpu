@@ -7,7 +7,7 @@ VERILATOR = verilator
 VERILATOR_FLAGS = -Wall -Wno-fatal --cc --exe --build
 VERILATOR_FLAGS += --trace  # Enable waveform tracing
 VERILATOR_FLAGS += -O3      # Optimize for speed
-VERILATOR_FLAGS += -CFLAGS "-std=c++11 -O3 -I.. -I. -Wno-narrowing"
+VERILATOR_FLAGS += -CFLAGS "-std=c++14 -O3 -I.. -I. -Wno-narrowing"
 VERILATOR_FLAGS += -LDFLAGS "-lm"
 
 # Paths

@@ -26,6 +26,8 @@ generated/
 *.fst
 test_run_dir/
 verilator_testbench/obj_dir/
+debug_output/
+generated_testharness/
 
 # OS files
 .DS_Store

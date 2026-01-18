@@ -5,7 +5,6 @@
 // unless using verilator public meta comments.
 // Suggest use VTPUTestHarnessGen.h instead.
 
-
 #ifndef VERILATED_VTPUTESTHARNESSGEN__PCH_H_
 #define VERILATED_VTPUTESTHARNESSGEN__PCH_H_  // guard
 
@@ -22,5 +21,7 @@
 
 #include "VTPUTestHarnessGen__Syms.h"
 #include "VTPUTestHarnessGen.h"
+
+// Additional include files added using '--compiler-include'
 
 #endif  // guard

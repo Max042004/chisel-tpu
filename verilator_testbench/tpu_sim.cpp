@@ -1,4 +1,4 @@
-// TPU Verilator Simulation Testbench for BitNetMCU 8-bit Model
+// TPU Verilator Simulation Testbench for BitNetMCU 4-bit FC Model
 // Extended version with full MNIST dataset testing support
 
 #include <verilated.h>
@@ -13,8 +13,8 @@
 #include <chrono>
 #include <iomanip>
 
-// Include the 8-bit quantized model
-#include "../mnist_models/BitNetMCU_model_8bit.h"
+// Include the 4-bit FC quantized model
+#include "BitNetMCU_model_fc.h"
 
 // Try to include full MNIST dataset if available, otherwise use small sample
 #ifdef USE_FULL_MNIST_DATA
@@ -50,6 +50,34 @@ struct TestConfig {
     bool verbose = false;
     bool show_help = false;
 };
+
+static int8_t decode4BitSymWeight(const uint32_t* weights, int weight_idx) {
+    int word_idx = weight_idx / 8;
+    int nibble_idx = weight_idx % 8;
+    uint32_t word = weights[word_idx];
+    uint8_t nibble = (word >> ((7 - nibble_idx) * 4)) & 0xF;
+    int mag = nibble & 0x7;
+    int sign = (nibble & 0x8) ? -1 : 1;
+    return static_cast<int8_t>(sign * (1 + (mag << 1)));
+}
+
+static int8_t decode8BitWeight(const uint32_t* weights, int weight_idx) {
+    int word_idx = weight_idx / 4;
+    int byte_idx = weight_idx % 4;
+    uint32_t word = weights[word_idx];
+    uint8_t byte = (word >> ((3 - byte_idx) * 8)) & 0xFF;
+    return static_cast<int8_t>(byte);
+}
+
+static int8_t decodeWeight(const uint32_t* weights, int weight_idx, int bits_per_weight) {
+    if (bits_per_weight == 4) {
+        return decode4BitSymWeight(weights, weight_idx);
+    }
+    if (bits_per_weight == 8) {
+        return decode8BitWeight(weights, weight_idx);
+    }
+    return 0;
+}
 
 // Accuracy tracking class
 class AccuracyTracker {
@@ -287,13 +315,14 @@ public:
         tick();
     }
 
-    void loadWeightsB(const uint32_t* weights, int n_input, int n_output, int start_output = 0, int num_outputs = -1) {
-        loadWeightsBTiled(weights, n_input, n_output, start_output, num_outputs, 0, n_input);
+    void loadWeightsB(const uint32_t* weights, int n_input, int n_output, int start_output = 0,
+                      int num_outputs = -1, int bits_per_weight = 8) {
+        loadWeightsBTiled(weights, n_input, n_output, start_output, num_outputs, 0, n_input, bits_per_weight);
     }
 
     // Load a tile of weights: columns [k_start, k_start+k_size) for rows [start_output, start_output+num_outputs)
     void loadWeightsBTiled(const uint32_t* weights, int n_input, int n_output,
-                           int start_output, int num_outputs, int k_start, int k_size) {
+                           int start_output, int num_outputs, int k_start, int k_size, int bits_per_weight) {
         if (num_outputs < 0) num_outputs = n_output;
         dut->io_testMode = 1;
         dut->io_bufB_wrEn = 0;
@@ -307,11 +336,8 @@ public:
             std::vector<uint8_t> column_data;
             for (int row = start_output; row < (start_output + num_outputs); row++) {
                 int weight_idx = row * n_input + col;  // Weight at (row, col) in row-major order
-                int word_idx = weight_idx / 4;
-                int byte_idx = weight_idx % 4;
-                // Weights are packed Big-Endian in the word (MSB is first weight)
-                uint8_t weight = (weights[word_idx] >> ((3 - byte_idx) * 8)) & 0xFF;
-                column_data.push_back(weight);
+                int8_t decoded = decodeWeight(weights, weight_idx, bits_per_weight);
+                column_data.push_back(static_cast<uint8_t>(decoded));
             }
 
             // Pack column_data into 32-bit words (up to 4 weights per word, one per output)
@@ -377,7 +403,7 @@ public:
 };
 
 void processFCLayerTPU(TPUSimulator& tpu, int8_t* activations, const uint32_t* weights,
-                       int n_input, int n_output, int32_t* output) {
+                       int n_input, int n_output, int bits_per_weight, int32_t* output) {
     const int TILE_SIZE = 4;
     const int K_TILE_SIZE = 1;  // Process 1 inputs at a time (fits in buffer with replication)
     int n_tiles = (n_output + TILE_SIZE - 1) / TILE_SIZE;
@@ -405,7 +431,7 @@ void processFCLayerTPU(TPUSimulator& tpu, int8_t* activations, const uint32_t* w
 
             // Load weights for this k-tile and output tile
             // Need to load weights starting at column k_start
-            tpu.loadWeightsBTiled(weights, n_input, n_output, start_output, num_outputs, k_start, k_size);
+            tpu.loadWeightsBTiled(weights, n_input, n_output, start_output, num_outputs, k_start, k_size, bits_per_weight);
 
             tpu.runMatMul(1, k_size, 1);
 
@@ -425,26 +451,26 @@ uint32_t BitMnistInferenceTPU(TPUSimulator& tpu, int8_t* input, bool verbose = f
 
     if (verbose) std::cout << "  Running inference through TPU..." << std::endl;
 
-    // NOTE: In this model, L*_incoming_weights = input size, L*_outgoing_weights = output size
-    // processFCLayerTPU expects (n_input, n_output), so we swap the parameters
+    // NOTE: In this model, L*_incoming_weights = input size, L*_outgoing_weights = output size.
+    // processFCLayerTPU expects (n_input, n_output), so we pass them directly.
+#ifdef L1_active
+    processFCLayerTPU(tpu, input, L1_weights, L1_incoming_weights, L1_outgoing_weights, L1_bitperweight, layer_out);
+    ReLUNorm(layer_out, layer_in, L1_outgoing_weights);
+#endif
+
+#ifdef L2_active
+    processFCLayerTPU(tpu, layer_in, L2_weights, L2_incoming_weights, L2_outgoing_weights, L2_bitperweight, layer_out);
+    ReLUNorm(layer_out, layer_in, L2_outgoing_weights);
+#endif
+
 #ifdef L3_active
-    processFCLayerTPU(tpu, input, L3_weights, L3_incoming_weights, L3_outgoing_weights, layer_out);
+    processFCLayerTPU(tpu, layer_in, L3_weights, L3_incoming_weights, L3_outgoing_weights, L3_bitperweight, layer_out);
     ReLUNorm(layer_out, layer_in, L3_outgoing_weights);
 #endif
 
-#ifdef L5_active
-    processFCLayerTPU(tpu, layer_in, L5_weights, L5_incoming_weights, L5_outgoing_weights, layer_out);
-    ReLUNorm(layer_out, layer_in, L5_outgoing_weights);
-#endif
-
-#ifdef L7_active
-    processFCLayerTPU(tpu, layer_in, L7_weights, L7_incoming_weights, L7_outgoing_weights, layer_out);
-    ReLUNorm(layer_out, layer_in, L7_outgoing_weights);
-#endif
-
-#ifdef L9_active
-    processFCLayerTPU(tpu, layer_in, L9_weights, L9_incoming_weights, L9_outgoing_weights, layer_out);
-    return ReLUNorm(layer_out, layer_in, L9_outgoing_weights);
+#ifdef L4_active
+    processFCLayerTPU(tpu, layer_in, L4_weights, L4_incoming_weights, L4_outgoing_weights, L4_bitperweight, layer_out);
+    return ReLUNorm(layer_out, layer_in, L4_outgoing_weights);
 #endif
 
     return 0;
@@ -507,7 +533,7 @@ void printBanner(const TestConfig& config) {
     std::cout << "========================================\n";
     std::cout << "TPU MNIST Accuracy Validation\n";
     std::cout << "========================================\n";
-    std::cout << "Model: BitNetMCU_model_8bit.h\n";
+    std::cout << "Model: BitNetMCU_model_fc.h (4-bit FC)\n";
     std::cout << "Dataset size: " << MNIST_TEST_SIZE << " samples\n";
     std::cout << "Test samples: " << (config.use_all ? "all" : std::to_string(config.num_samples)) << "\n";
     std::cout << "Random seed: " << config.seed << "\n";
