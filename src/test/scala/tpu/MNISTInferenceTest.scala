@@ -7,6 +7,7 @@ import chiseltest._
 import org.scalatest.flatspec.AnyFlatSpec
 import tpu.utils.{MatrixLoader, MetricsCollector}
 import java.io.File
+import java.nio.file.Paths
 
 /**
  * MNIST inference test using real trained weights
@@ -16,13 +17,11 @@ class MNISTInferenceTest extends AnyFlatSpec with ChiselScalatestTester {
 
   behavior of "TPU MNIST Inference with 8-bit Baseline"
 
-  val hexDir = "tpu_project/sw/hex/mlp_fixed_quantized"
+  val hexDir = Paths.get("src", "test", "resources", "mnist_hex").toString
 
   ignore should "perform FC1 layer inference (1x784 @ 784x10 = 1x10)" in {
-    // SKIPPED: Current TPU design limited to 15 tiles/dimension (4-bit m/k/n signals)
-    // FC1 needs 196 tiles (784/4), which exceeds hardware limit
-    // TODO: Upgrade TPU control signals to UInt(8.W) to support MNIST-scale matrices
-    val config = TPUConfig(n = 4, dataWidth = 8, bufferDepth = 2048)
+    // SKIPPED: FC1 is large (k=784) and requires a deeper FIFO and long simulation time.
+    val config = TPUConfig(n = 4, dataWidth = 8, bufferDepth = 4096, fifoDepth = 1024)
 
     test(new TPUTestHarness(config)).withAnnotations(Seq(WriteVcdAnnotation)) { dut =>
       implicit val implicitConfig = config
@@ -38,50 +37,34 @@ class MNISTInferenceTest extends AnyFlatSpec with ChiselScalatestTester {
       val weightRows = 784
       val weightCols = 10
 
-      // Load input (1×784) into buffer B (transposed for matrix multiplication)
+      // Load input (1×784) into buffer A (tiled packing)
       println(s"Loading input image ($inputRows×$inputCols)...")
       val inputFile = s"$hexDir/quant_input.hex"
       require(new File(inputFile).exists(), s"Input file not found: $inputFile")
 
-      MatrixLoader.loadMatrixBFromFile(
+      MatrixLoader.loadMatrixATiledFromFile(
         dut, inputFile,
-        rows = inputRows, cols = inputCols,
-        packWidth = 4
+        rows = inputRows, cols = inputCols
       )
 
-      // Load FC1 weights (784×10) into buffer A
+      // Load FC1 weights (784×10) into buffer B (tiled packing)
       println(s"Loading FC1 weights ($weightRows×$weightCols)...")
       val weightsFile = s"$hexDir/fc1_w.hex"
       require(new File(weightsFile).exists(), s"Weights file not found: $weightsFile")
 
-      MatrixLoader.loadMatrixAFromFile(
+      MatrixLoader.loadMatrixBTiledFromFile(
         dut, weightsFile,
-        rows = weightRows, cols = weightCols,
-        packWidth = 4
+        rows = weightRows, cols = weightCols
       )
 
       println("Starting FC1 matrix multiplication...")
 
-      // Disable test mode and configure TPU for FC1
-      // Matrix multiplication: (784×10)^T @ (1×784)^T = (10×1)
-      // But TPU does A @ B, so we need to arrange: (784×10) @ (784×1)^T
-      // Actually: input is (1×784), weights are (784×10)
-      // We want: (1×784) @ (784×10) = (1×10)
-      // TPU computes: A @ B where A is in buffer A, B is in buffer B
-      // So: A = weights (784×10), B = input^T (784×1)
-      // Result: (784×10) @ (784×1) = (784×1)? No, that's wrong.
-
-      // Let me think: for matrix C = A @ B
-      // If A is m×k and B is k×n, then C is m×n
-      // We want: input(1×784) @ weights(784×10) = output(1×10)
-      // So in TPU notation: A(1×784) @ B(784×10) = C(1×10)
-      // But that means: m=1, k=784, n=10
-
+      // Configure TPU: A(input 1×784) @ B(weights 784×10) = C(1×10)
       dut.io.testMode.poke(false.B)
       dut.io.start.poke(false.B)
-      dut.io.m.poke((weightRows / 4).U)  // 784/4 = 196 tiles
-      dut.io.k.poke((inputCols / 4).U)    // 784/4 = 196 tiles
-      dut.io.n.poke((weightCols / 4 + 1).U)  // 10/4 = 2.5 → 3 tiles (rounded up)
+      dut.io.m.poke(((inputRows + 3) / 4).U)    // 1 tile
+      dut.io.k.poke(inputCols.U)               // k is word count (columns)
+      dut.io.n.poke(((weightCols + 3) / 4).U)  // 10/4 = 2.5 → 3 tiles
       dut.clock.step(2)
 
       // Start execution
@@ -155,7 +138,7 @@ class MNISTInferenceTest extends AnyFlatSpec with ChiselScalatestTester {
   }
 
   it should "perform FC2 layer inference (1x10 @ 10x10 = 1x10)" in {
-    val config = TPUConfig(n = 4, dataWidth = 8, bufferDepth = 2048)
+    val config = TPUConfig(n = 4, dataWidth = 8, bufferDepth = 2048, fifoDepth = 32)
 
     test(new TPUTestHarness(config)).withAnnotations(Seq(WriteVcdAnnotation)) { dut =>
       implicit val implicitConfig = config
@@ -172,26 +155,24 @@ class MNISTInferenceTest extends AnyFlatSpec with ChiselScalatestTester {
       val weightRows = 10
       val weightCols = 10
 
-      // Load FC1 output as input for FC2
+      // Load FC1 output as input for FC2 (A matrix)
       println(s"Loading FC1 output as FC2 input ($inputRows×$inputCols)...")
       val inputFile = s"$hexDir/fc1_out.hex"
       require(new File(inputFile).exists(), s"FC1 output file not found: $inputFile")
 
-      MatrixLoader.loadMatrixBFromFile(
+      MatrixLoader.loadMatrixATiledFromFile(
         dut, inputFile,
-        rows = inputRows, cols = inputCols,
-        packWidth = 4
+        rows = inputRows, cols = inputCols
       )
 
-      // Load FC2 weights (10×10)
+      // Load FC2 weights (10×10) as B matrix
       println(s"Loading FC2 weights ($weightRows×$weightCols)...")
       val weightsFile = s"$hexDir/fc2_w.hex"
       require(new File(weightsFile).exists(), s"Weights file not found: $weightsFile")
 
-      MatrixLoader.loadMatrixAFromFile(
+      MatrixLoader.loadMatrixBTiledFromFile(
         dut, weightsFile,
-        rows = weightRows, cols = weightCols,
-        packWidth = 4
+        rows = weightRows, cols = weightCols
       )
 
       println("Starting FC2 matrix multiplication...")
@@ -199,16 +180,16 @@ class MNISTInferenceTest extends AnyFlatSpec with ChiselScalatestTester {
       dut.io.testMode.poke(false.B)
       dut.io.start.poke(false.B)
 
-      // For 10×10 matrices: need ceil(10/4) = 3 tiles per dimension
-      val mTiles = 3  // (weightRows + 3) / 4
-      val kTiles = 3  // (inputCols + 3) / 4
-      val nTiles = 3  // (weightCols + 3) / 4
+      // For 10×10: mTiles=1 (input rows), nTiles=3 (output cols), kWords=10
+      val mTiles = (inputRows + 3) / 4
+      val kWords = inputCols
+      val nTiles = (weightCols + 3) / 4
 
       println(s"Matrix dimensions: input($inputRows×$inputCols) @ weights($weightRows×$weightCols) = output($inputRows×$weightCols)")
-      println(s"Tile configuration: m=$mTiles, k=$kTiles, n=$nTiles")
+      println(s"Tile configuration: m=$mTiles, k=$kWords, n=$nTiles")
 
       dut.io.m.poke(mTiles.U)
-      dut.io.k.poke(kTiles.U)
+      dut.io.k.poke(kWords.U)
       dut.io.n.poke(nTiles.U)
       dut.clock.step(2)
 

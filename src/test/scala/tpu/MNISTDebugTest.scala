@@ -7,6 +7,7 @@ import chiseltest._
 import org.scalatest.flatspec.AnyFlatSpec
 import tpu.utils.{MatrixLoader, MetricsCollector}
 import java.io.File
+import java.nio.file.Paths
 
 /**
  * Debug test to verify hex file loading and basic TPU operation
@@ -15,10 +16,10 @@ class MNISTDebugTest extends AnyFlatSpec with ChiselScalatestTester {
 
   behavior of "MNIST Hex File Loading Debug"
 
-  val hexDir = "tpu_project/sw/hex/mlp_fixed_quantized"
+  val hexDir = Paths.get("src", "test", "resources", "mnist_hex").toString
 
   it should "verify FC2 weight file loading and readback" in {
-    val config = TPUConfig(n = 4, dataWidth = 8, bufferDepth = 2048)
+    val config = TPUConfig(n = 4, dataWidth = 8, bufferDepth = 2048, fifoDepth = 32)
 
     test(new TPUTestHarness(config)) { dut =>
       implicit val implicitConfig = config
@@ -32,37 +33,35 @@ class MNISTDebugTest extends AnyFlatSpec with ChiselScalatestTester {
       println(s"Loading FC2 weights from: $weightsFile")
 
       // Load weights
-      MatrixLoader.loadMatrixAFromFile(
+      MatrixLoader.loadMatrixBTiledFromFile(
         dut, weightsFile,
-        rows = 10, cols = 10,
-        packWidth = 4
+        rows = 10, cols = 10
       )
 
       // Read back and verify
       println("Reading back first few words...")
       dut.io.testMode.poke(true.B)
-      dut.io.bufA_wrEn.poke(false.B)
+      dut.io.bufB_wrEn.poke(false.B)
 
       for (addr <- 0 until 5) {
-        dut.io.bufA_addr.poke(addr.U)
+        dut.io.bufB_addr.poke(addr.U)
         dut.clock.step(1)
-        val word = dut.io.bufA_rdData.peekInt()
+        val word = dut.io.bufB_rdData.peekInt()
         println(f"  Word[$addr] = 0x${word}%08X (${word}%d)")
       }
 
       println("\nFC2 input file loading...")
       val inputFile = s"$hexDir/fc1_out.hex"
-      MatrixLoader.loadMatrixBFromFile(
+      MatrixLoader.loadMatrixATiledFromFile(
         dut, inputFile,
-        rows = 1, cols = 10,
-        packWidth = 4
+        rows = 1, cols = 10
       )
 
       println("Reading back FC2 input...")
       for (addr <- 0 until 3) {
-        dut.io.bufB_addr.poke(addr.U)
+        dut.io.bufA_addr.poke(addr.U)
         dut.clock.step(1)
-        val word = dut.io.bufB_rdData.peekInt()
+        val word = dut.io.bufA_rdData.peekInt()
         println(f"  Word[$addr] = 0x${word}%08X (${word}%d)")
       }
 

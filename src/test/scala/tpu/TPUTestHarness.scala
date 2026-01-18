@@ -15,9 +15,9 @@ class TPUTestHarness(config: TPUConfig = TPUConfig()) extends Module {
   val io = IO(new Bundle {
     // Normal TPU interface
     val start = Input(Bool())
-    val m     = Input(UInt(8.W))  // Widened to support larger matrices (0-255 tiles)
-    val k     = Input(UInt(8.W))  // Widened to support larger matrices
-    val n     = Input(UInt(8.W))  // Widened to support larger matrices
+    val m     = Input(UInt(10.W))  // Tile counts (0-1023)
+    val k     = Input(UInt(10.W))  // Word count (inner dimension)
+    val n     = Input(UInt(10.W))  // Tile counts
     val done  = Output(Bool())
 
     // Test-only buffer access
@@ -98,12 +98,10 @@ class TPUTestHarness(config: TPUConfig = TPUConfig()) extends Module {
   val control = Module(new TPUControl(config))
 
   // Connect control to I/O
-  // Note: Control unit expects 4-bit m/k/n, we truncate the 8-bit test values
-  // This limits each dimension to 15 tiles max, but test harness accepts 0-255
   control.io.start := io.start
-  control.io.m     := io.m(3, 0)  // Truncate to 4 bits for now
-  control.io.k     := io.k(3, 0)  // Truncate to 4 bits for now
-  control.io.n     := io.n(3, 0)  // Truncate to 4 bits for now
+  control.io.m     := io.m
+  control.io.k     := io.k
+  control.io.n     := io.n
   io.done          := control.io.done
 
   // Multiplex buffer access between test mode and normal operation

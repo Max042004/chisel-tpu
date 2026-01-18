@@ -1,0 +1,6 @@
+metric_type,metric_name,value,unit
+cycle_count,fc2_inference,66,cycles
+error_mae,fc2,0.0,absolute
+error_max,fc2,0.0,absolute
+error_rel,fc2,0.0,relative
+error_samples,fc2,10,count
