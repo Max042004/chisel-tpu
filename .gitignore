@@ -26,6 +26,7 @@ generated/
 *.fst
 test_run_dir/
 verilator_testbench/obj_dir/
+verilator_testbench/compile_flags.txt
 debug_output/
 generated_testharness/
 

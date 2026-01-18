@@ -92,6 +92,16 @@ make mnist_data   # Generate full MNIST dataset (requires PyTorch)
 make help         # Show all available targets
 ```
 
+### Editor Setup (clangd)
+
+For IDEs that use clangd, generate `compile_flags.txt` with the local Verilator path:
+
+```bash
+./gen_compile_flags.sh
+```
+
+This reads `VERILATOR_ROOT` (or parses `verilator -V`) and avoids hardcoded macOS/Linux paths.
+
 ## Running
 
 ### Command-Line Options
