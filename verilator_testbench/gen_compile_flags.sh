@@ -26,6 +26,24 @@ cat > "${out_file}" <<EOF
 -I.
 EOF
 
+arch="${ARCH:-fc_4bit}"
+case "${arch}" in
+  fc_4bit)
+    echo "-DARCH_FC_4BIT" >> "${out_file}"
+    ;;
+  po2_8bit)
+    echo "-DARCH_PO2" >> "${out_file}"
+    echo "-DARCH_PO2_8BIT" >> "${out_file}"
+    ;;
+  po2_4bit)
+    echo "-DARCH_PO2" >> "${out_file}"
+    echo "-DARCH_PO2_4BIT" >> "${out_file}"
+    ;;
+  standard)
+    echo "-DARCH_STANDARD" >> "${out_file}"
+    ;;
+esac
+
 if [[ -f "${script_dir}/mnist_test_data_full.h" ]]; then
   echo "-DUSE_FULL_MNIST_DATA" >> "${out_file}"
 fi

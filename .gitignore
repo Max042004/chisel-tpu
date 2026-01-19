@@ -29,6 +29,8 @@ verilator_testbench/obj_dir/
 verilator_testbench/compile_flags.txt
 debug_output/
 generated_testharness/
+generated_testharness_po2_4bit/
+generated_testharness_po2_8bit/
 
 # OS files
 .DS_Store
