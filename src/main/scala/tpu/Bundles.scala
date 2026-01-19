@@ -48,3 +48,26 @@ class SyncFIFOIO(dataWidth: Int) extends Bundle {
   val empty   = Output(Bool())
   val full    = Output(Bool())
 }
+
+/**
+  * Common IO bundle for MAC units (standard and PO2)
+  *
+  * @param config TPU configuration
+  */
+class MACUnitIO(config: TPUConfig) extends Bundle {
+  val interconnect = new MACInterconnect(config.dataWidth)
+  val matOut       = Output(SInt(config.accWidth.W))
+  val sysReset     = Input(Bool())
+  // Debug outputs
+  val debug_accReg  = Output(SInt(config.accWidth.W))
+  val debug_upReg   = Output(SInt(config.dataWidth.W))
+  val debug_leftReg = Output(SInt(config.dataWidth.W))
+}
+
+/**
+  * Common trait for MAC units to enable polymorphic instantiation
+  * Both MACUnit and MACUnitPO2 extend this trait
+  */
+trait MACUnitBase extends Module {
+  def io: MACUnitIO
+}

@@ -193,74 +193,7 @@ class SingleLayerTest extends AnyFlatSpec with ChiselScalatestTester {
     }
   }
 
-  it should "handle larger tiled matrix multiplication (8x8)" ignore {
-    // TODO: Requires tiling implementation (multi-tile FSM logic)
-    val config = TPUConfig(n = 4, dataWidth = 8)
-
-    test(new TPUTestHarness(config)).withAnnotations(Seq(WriteVcdAnnotation)) { dut =>
-      implicit val implicitConfig = config
-      val metrics = MetricsCollector()
-
-      // Test 8x8 matrix that requires tiling (2x2 tiles of 4x4)
-      // Simple test with all 1s
-      val matrixA = Array.fill(8 * 8)(1)
-      val matrixB = Array.fill(8 * 8)(1)
-
-      println("\nLoading 8x8 matrices (requires tiling)...")
-
-      MatrixLoader.loadMatrixA(dut, matrixA, rows = 8, cols = 8, packWidth = 4)
-      MatrixLoader.loadMatrixB(dut, matrixB, rows = 8, cols = 8, packWidth = 4)
-
-      println("Starting tiled 8x8 matrix multiplication...")
-
-      // Disable test mode and configure for tiled execution
-      dut.io.testMode.poke(false.B)
-      dut.io.start.poke(false.B)
-      dut.io.m.poke(2.U)  // 8/4 = 2 tiles
-      dut.io.k.poke(2.U)  // 8/4 = 2 tiles
-      dut.io.n.poke(2.U)  // 8/4 = 2 tiles
-      dut.clock.step(2)
-
-      dut.io.start.poke(true.B)
-      dut.clock.step(1)
-      dut.io.start.poke(false.B)
-
-      // Wait for completion (tiled execution takes longer)
-      var cycleCount = 0
-      while (!dut.io.done.peek().litToBoolean && cycleCount < 5000) {
-        dut.clock.step(1)
-        cycleCount += 1
-      }
-
-      metrics.recordCycles("8x8_tiled_matmul", cycleCount)
-      println(s"Tiled 8x8 multiplication completed in $cycleCount cycles")
-
-      assert(dut.io.done.peek().litToBoolean, "TPU did not complete tiled multiplication")
-
-      // Read and verify results from buffer C
-      println("Reading results from buffer C...")
-      val results = MatrixLoader.readMatrixC(dut, rows = 8, cols = 8, packWidth = 4)
-
-      // Expected: C[i][j] = sum of A[i][k] * B[k][j] for k=0..7
-      // Since A and B are all 1s: C[i][j] = 8 for all i,j
-      val expected = Array.fill(64)(8)
-
-      println("Verifying results...")
-      var errorCount = 0
-      for (i <- expected.indices) {
-        val row = i / 8
-        val col = i % 8
-        if (results(i) != expected(i)) {
-          println(s"Mismatch at [$row][$col]: expected ${expected(i)}, got ${results(i)}")
-          errorCount += 1
-        }
-      }
-
-      assert(errorCount == 0, s"Found $errorCount mismatches in 8x8 tiled results")
-
-      metrics.printSummary()
-
-      println("Test passed: Tiled 8x8 matrix multiplication with verified results")
-    }
-  }
+  // Note: Larger tiled matrix multiplication tests are in MatrixTilingTest.scala
+  // which implements software-based tiling (the hardware doesn't support multi-tile FSM).
+  // For PO2 configuration, see MatrixTilingPO2Test.scala
 }
