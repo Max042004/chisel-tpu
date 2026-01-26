@@ -22,12 +22,38 @@
 // Architecture Configuration
 // ============================================================================
 
+#define STR_HELPER(x) #x
+#define STR(x) STR_HELPER(x)
+
+#ifndef FC4_MODEL_HEADER
+    #define FC4_MODEL_HEADER models/trained/mnist_fc.h
+#endif
+
+#ifndef FC8_MODEL_HEADER
+    #define FC8_MODEL_HEADER models/trained/mnist_fc_8bit.h
+#endif
+
 #if defined(ARCH_FC_4BIT)
     #define ARCH_NAME "FC 4-bit (sym weights)"
     #define DATA_WIDTH 8
     #define USE_PO2 0
     #define USE_FC_4BIT 1
-    #include "BitNetMCU_model_fc.h"
+    #define USE_FC_8BIT 0
+    #include STR(FC4_MODEL_HEADER)
+#elif defined(ARCH_FC_8BIT)
+    #define ARCH_NAME "FC 8-bit (with multipliers)"
+    #define DATA_WIDTH 8
+    #define USE_PO2 0
+    #define USE_FC_4BIT 0
+    #define USE_FC_8BIT 1
+    #include STR(FC8_MODEL_HEADER)
+#elif defined(ARCH_STANDARD)
+    #define ARCH_NAME "Standard 8-bit (with multipliers)"
+    #define DATA_WIDTH 8
+    #define USE_PO2 0
+    #define USE_FC_4BIT 0
+    #define USE_FC_8BIT 1
+    #include STR(FC8_MODEL_HEADER)
 #elif defined(ARCH_PO2_8BIT)
     #define ARCH_NAME "PO2 8-bit (shift-based)"
     #define DATA_WIDTH 8
@@ -35,6 +61,7 @@
     #define PO2_EXP_BIAS 64
     #define USE_PO2 1
     #define USE_FC_4BIT 0
+    #define USE_FC_8BIT 0
     #include "../mnist_models/BitNetMCU_model_po2_8bit.h"
 #elif defined(ARCH_PO2_4BIT)
     #define ARCH_NAME "PO2 4-bit (shift-based)"
@@ -43,19 +70,24 @@
     #define PO2_EXP_BIAS 4
     #define USE_PO2 1
     #define USE_FC_4BIT 0
+    #define USE_FC_8BIT 0
     #include "../mnist_models/BitNetMCU_model_po2_4bit.h"
 #else
-    // Default: Standard 8-bit architecture
+    // Fallback: legacy standard 8-bit
     #define ARCH_NAME "Standard 8-bit (with multipliers)"
     #define DATA_WIDTH 8
     #define USE_PO2 0
     #define USE_FC_4BIT 0
+    #define USE_FC_8BIT 0
     #include "../mnist_models/BitNetMCU_model_8bit.h"
 #endif
 
 // MNIST test data
 #ifdef USE_FULL_MNIST_DATA
-#include "mnist_test_data_full.h"
+#ifndef MNIST_DATA_HEADER
+    #define MNIST_DATA_HEADER mnist_test_data_full.h
+#endif
+#include STR(MNIST_DATA_HEADER)
 #else
 // Use the 10-sample dataset from BitNetMCU
 #include "../BitNetMCU/BitNetMCU_MNIST_test_data.h"
@@ -698,7 +730,7 @@ uint32_t BitMnistInferenceCPU(int8_t* input, bool verbose = false) {
 
     if (verbose) std::cout << "  Running inference through CPU reference..." << std::endl;
 
-#if defined(ARCH_FC_4BIT)
+#if USE_FC_4BIT || USE_FC_8BIT
 #ifdef L1_active
     processfclayer_ref(input, L1_weights, L1_bitperweight, L1_incoming_weights, L1_outgoing_weights, layer_out);
     ReLUNorm(layer_out, layer_in, L1_outgoing_weights);
@@ -895,8 +927,10 @@ void printBanner(const TestConfig& config) {
     std::cout << "TPU MNIST Accuracy Validation\n";
     std::cout << "========================================\n";
     std::cout << "Architecture: " << ARCH_NAME << "\n";
-#if defined(ARCH_FC_4BIT)
-    std::cout << "Model: BitNetMCU_model_fc.h (4-bit FC)\n";
+#if USE_FC_4BIT
+    std::cout << "Model: " << STR(FC4_MODEL_HEADER) << " (4-bit FC)\n";
+#elif USE_FC_8BIT
+    std::cout << "Model: " << STR(FC8_MODEL_HEADER) << " (8-bit FC)\n";
 #endif
 #if USE_PO2
     std::cout << "Data width: " << DATA_WIDTH << " bits\n";

@@ -37,7 +37,7 @@ VM_PREFIX = VTPUTestHarnessGen
 VM_MODPREFIX = VTPUTestHarnessGen
 # User CFLAGS (from -CFLAGS on Verilator command line)
 VM_USER_CFLAGS = \
-  -std=c++14 -O3 -I.. -I. -Wno-narrowing -DARCH_FC_4BIT -DUSE_FULL_MNIST_DATA \
+  -std=c++14 -O3 -I.. -I. -Wno-narrowing -DARCH_FC_4BIT -DMNIST_DATA_HEADER=mnist_test_data_full_28x28.h -DFC4_MODEL_HEADER=models/trained/mnist_fc_28x28.h -DFC8_MODEL_HEADER=models/trained/mnist_fc_8bit_28x28.h -DUSE_FULL_MNIST_DATA \
 
 # User LDLIBS (from -LDFLAGS on Verilator command line)
 VM_USER_LDLIBS = \

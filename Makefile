@@ -27,7 +27,7 @@ test:
 	@echo ""
 	@echo "┌──────────────────────────────────────────────────────────────────────────────┐"
 	@echo "│  PART 3: PO2 TPU TESTS (Power-of-2 Shift-based, No Multipliers)              │"
-	@echo "│  (MACUnitPO2, SystolicArrayPO2, MatrixTilingPO2)                              │"
+	@echo "│  (MACUnitPO2, SystolicArrayPO2, MatrixTilingPO2)                             │"
 	@echo "└──────────────────────────────────────────────────────────────────────────────┘"
 	@sbt "testOnly *MACUnitPO2Test *SystolicArrayPO2Test *MatrixTilingPO2Test" 2>&1 | grep -E "^\[info\] - should|^\[info\] Tests:" | grep -v "EMSDK"
 	@echo ""

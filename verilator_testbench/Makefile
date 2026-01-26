@@ -11,6 +11,21 @@
 # Override with: make ARCH=standard, make ARCH=po2_8bit, make ARCH=po2_4bit
 ARCH ?= fc_4bit
 
+# Input size for MNIST fixtures (16 or 28)
+INPUT_SIZE ?= 16
+
+# Model set selection: trained or original
+MODEL_SET ?= trained
+MODEL_DIR := models/$(MODEL_SET)
+
+ifeq ($(MODEL_SET),trained)
+    FC4_MODEL_BASE = mnist_fc
+    FC8_MODEL_BASE = mnist_fc_8bit
+else
+    FC4_MODEL_BASE = BitNetMCU_model_fc
+    FC8_MODEL_BASE = BitNetMCU_model_fc_8bit
+endif
+
 # Verilator configuration
 VERILATOR = verilator
 VERILATOR_FLAGS = -Wall -Wno-fatal --cc --exe --build
@@ -24,29 +39,29 @@ ifeq ($(ARCH),standard)
     VERILOG_CFG = standard8bit
     ARCH_FLAGS = -DARCH_STANDARD
     TARGET_NAME = tpu_standard
-    MODEL_FILE = ../mnist_models/BitNetMCU_model_8bit.h
-    ARCH_DESC = "Standard 8-bit (with multipliers)"
+    MODEL_FILE = $(FC8_MODEL_HEADER)
+    ARCH_DESC = Baseline FC 8-bit (with multipliers)
 else ifeq ($(ARCH),fc_4bit)
     VERILOG_DIR = ../generated_testharness
     VERILOG_CFG = standard8bit
     ARCH_FLAGS = -DARCH_FC_4BIT
     TARGET_NAME = tpu_fc_4bit
-    MODEL_FILE = BitNetMCU_model_fc.h
-    ARCH_DESC = "FC 4-bit (sym weights, multipliers)"
+    MODEL_FILE = $(FC4_MODEL_HEADER)
+    ARCH_DESC = FC 4-bit (sym weights, multipliers)
 else ifeq ($(ARCH),po2_8bit)
     VERILOG_DIR = ../generated_testharness_po2_8bit
     VERILOG_CFG = po2_8bit
     ARCH_FLAGS = -DARCH_PO2 -DARCH_PO2_8BIT
     TARGET_NAME = tpu_po2_8bit
     MODEL_FILE = ../mnist_models/BitNetMCU_model_po2_8bit.h
-    ARCH_DESC = "PO2 8-bit (shift-based, no multipliers)"
+    ARCH_DESC = PO2 8-bit (shift-based, no multipliers)
 else ifeq ($(ARCH),po2_4bit)
     VERILOG_DIR = ../generated_testharness_po2_4bit
     VERILOG_CFG = po2_4bit
     ARCH_FLAGS = -DARCH_PO2 -DARCH_PO2_4BIT
     TARGET_NAME = tpu_po2_4bit
     MODEL_FILE = ../mnist_models/BitNetMCU_model_po2_4bit.h
-    ARCH_DESC = "PO2 4-bit (shift-based, no multipliers)"
+    ARCH_DESC = PO2 4-bit (shift-based, no multipliers)
 else
     $(error Unknown architecture: $(ARCH). Use: standard, fc_4bit, po2_8bit, or po2_4bit)
 endif
@@ -56,7 +71,15 @@ VERILOG_SRC = $(VERILOG_DIR)/TPUTestHarnessGen.v
 CPP_SRC = tpu_sim.cpp
 
 # MNIST data files
-MNIST_DATA = mnist_test_data_full.h
+ifeq ($(INPUT_SIZE),16)
+    MNIST_DATA = mnist_test_data_full.h
+    FC4_MODEL_HEADER = $(MODEL_DIR)/$(FC4_MODEL_BASE).h
+    FC8_MODEL_HEADER = $(MODEL_DIR)/$(FC8_MODEL_BASE).h
+else
+    MNIST_DATA = mnist_test_data_full_$(INPUT_SIZE)x$(INPUT_SIZE).h
+    FC4_MODEL_HEADER = $(MODEL_DIR)/$(FC4_MODEL_BASE)_$(INPUT_SIZE)x$(INPUT_SIZE).h
+    FC8_MODEL_HEADER = $(MODEL_DIR)/$(FC8_MODEL_BASE)_$(INPUT_SIZE)x$(INPUT_SIZE).h
+endif
 
 # Output
 OBJ_DIR = obj_dir_$(ARCH)
@@ -67,6 +90,9 @@ HAVE_MNIST_DATA := $(shell test -f $(MNIST_DATA) && echo yes || echo no)
 
 # Build CFLAGS
 CFLAGS = -std=c++14 -O3 -I.. -I. -Wno-narrowing $(ARCH_FLAGS)
+CFLAGS += -DMNIST_DATA_HEADER=$(MNIST_DATA)
+CFLAGS += -DFC4_MODEL_HEADER=$(FC4_MODEL_HEADER)
+CFLAGS += -DFC8_MODEL_HEADER=$(FC8_MODEL_HEADER)
 ifeq ($(HAVE_MNIST_DATA),yes)
     CFLAGS += -DUSE_FULL_MNIST_DATA
 endif
@@ -113,7 +139,7 @@ mnist_data: $(MNIST_DATA)
 $(MNIST_DATA): generate_mnist_data.py
 	@echo "Generating full MNIST test dataset..."
 	@echo "This will download MNIST data (~12MB) and generate a ~3-4MB header file"
-	python3 generate_mnist_data.py --output $(MNIST_DATA)
+	python3 generate_mnist_data.py --input-size $(INPUT_SIZE) --output $(MNIST_DATA)
 	@echo ""
 	@echo "Done! Now run 'make clean && make' to rebuild with full dataset"
 
@@ -178,10 +204,14 @@ help:
 	@echo "TPU Verilator Testbench Makefile"
 	@echo ""
 	@echo "Supported Architectures:"
-	@echo "  standard   - Standard 8-bit TPU with hardware multipliers"
+	@echo "  standard   - Baseline FC 8-bit TPU with hardware multipliers"
 	@echo "  fc_4bit    - FC 4-bit TPU with symmetric weights (multipliers)"
 	@echo "  po2_8bit   - PO2 8-bit TPU with shift-based MAC (no multipliers)"
 	@echo "  po2_4bit   - PO2 4-bit TPU with shift-based MAC (no multipliers)"
+	@echo ""
+	@echo "Model/Data Selection:"
+	@echo "  INPUT_SIZE=16|28    - Select MNIST input size (default: 16)"
+	@echo "  MODEL_SET=trained|original - Select model directory (default: trained)"
 	@echo ""
 	@echo "Build Targets:"
 	@echo "  make                      - Build default (fc_4bit) architecture"

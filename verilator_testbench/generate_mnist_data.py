@@ -3,11 +3,12 @@
 Generate MNIST test data header file for TPU Verilator testbench
 
 This script loads the MNIST test dataset (10,000 samples), preprocesses the images
-to match the BitNetMCU format (16x16, 8-bit quantized), and exports them to a
-C header file for use in the Verilator testbench.
+to match the BitNetMCU format (configurable input size, 8-bit quantized), and
+exports them to a C header file for use in the Verilator testbench.
 
 Usage:
-    python3 generate_mnist_data.py --output mnist_test_data_full.h
+    python3 generate_mnist_data.py --input-size 16
+    python3 generate_mnist_data.py --input-size 28
 """
 
 import numpy as np
@@ -65,20 +66,21 @@ def read_mnist_labels(filename):
     return labels
 
 
-def preprocess_mnist_sample(image_array):
+def preprocess_mnist_sample(image_array, input_size):
     """
     Preprocess a single MNIST image to match BitNetMCU format.
 
     Args:
         image_array: numpy array [28, 28] with uint8 values (0-255)
+        input_size: desired size (e.g., 16 or 28)
 
     Returns:
-        numpy array of 256 int8 values (-128 to 127)
+        numpy array of input_size*input_size int8 values (-128 to 127)
     """
-    # Resize to 16x16 using PIL (nearest neighbor to match reference)
     img = Image.fromarray(image_array)
-    img_resized = img.resize((16, 16), Image.NEAREST)
-    image_data = np.array(img_resized, dtype=np.float32)
+    if img.size != (input_size, input_size):
+        img = img.resize((input_size, input_size), Image.NEAREST)
+    image_data = np.array(img, dtype=np.float32)
 
     # Normalize to [0, 1]
     image_data = image_data / 255.0
@@ -88,7 +90,7 @@ def preprocess_mnist_sample(image_array):
     std = 0.3081
     image_data = (image_data - mean) / std
 
-    # Flatten to 256 values
+    # Flatten to input_size*input_size values
     image_data = image_data.flatten()
 
     # Quantize to 8-bit signed integers
@@ -99,7 +101,8 @@ def preprocess_mnist_sample(image_array):
     return quantized_data
 
 
-def export_mnist_to_header(output_file, num_samples=10000, images_file=None, labels_file=None):
+def export_mnist_to_header(output_file, num_samples=10000, images_file=None,
+                           labels_file=None, input_size=16):
     """
     Export MNIST test dataset to C header file.
 
@@ -108,12 +111,13 @@ def export_mnist_to_header(output_file, num_samples=10000, images_file=None, lab
         num_samples: Number of samples to export (default: all 10,000)
         images_file: Path to MNIST images file (default: ../t10k-images-idx3-ubyte.gz)
         labels_file: Path to MNIST labels file (default: ../t10k-labels-idx1-ubyte.gz)
+        input_size: Desired input size (default: 16)
     """
     # Default paths to MNIST files in parent directory
     if images_file is None:
-        images_file = '../t10k-images-idx3-ubyte.gz'
+        images_file = './t10k-images-idx3-ubyte.gz'
     if labels_file is None:
-        labels_file = '../t10k-labels-idx1-ubyte.gz'
+        labels_file = './t10k-labels-idx1-ubyte.gz'
 
     print(f"Loading MNIST test dataset from {images_file}...")
 
@@ -132,10 +136,11 @@ def export_mnist_to_header(output_file, num_samples=10000, images_file=None, lab
     all_data = []
     all_labels = []
 
+    input_dim = input_size * input_size
     for i in range(num_samples):
         image = images[i]
         label = labels[i]
-        quantized_data = preprocess_mnist_sample(image)
+        quantized_data = preprocess_mnist_sample(image, input_size)
         all_data.append(quantized_data)
         all_labels.append(label)
 
@@ -150,7 +155,7 @@ def export_mnist_to_header(output_file, num_samples=10000, images_file=None, lab
         f.write("// Automatically generated MNIST test data\n")
         f.write(f"// Generated: {datetime.now()}\n")
         f.write(f"// Number of samples: {num_samples}\n")
-        f.write("// Format: 16x16 images, 8-bit signed integers (-128 to 127)\n\n")
+        f.write(f"// Format: {input_size}x{input_size} images, 8-bit signed integers (-128 to 127)\n\n")
 
         f.write("#ifndef MNIST_TEST_DATA_FULL_H\n")
         f.write("#define MNIST_TEST_DATA_FULL_H\n\n")
@@ -159,22 +164,24 @@ def export_mnist_to_header(output_file, num_samples=10000, images_file=None, lab
 
         f.write(f"// Number of test samples\n")
         f.write(f"#define MNIST_TEST_SIZE {num_samples}\n\n")
+        f.write(f"// Input dimension ({input_size}x{input_size})\n")
+        f.write(f"#define MNIST_INPUT_DIM {input_dim}\n\n")
 
         # Write test data array
-        f.write("// MNIST test images (16x16 = 256 pixels per image)\n")
-        f.write(f"const int8_t mnist_test_data[{num_samples}][256] = {{\n")
+        f.write(f"// MNIST test images ({input_size}x{input_size} = {input_dim} pixels per image)\n")
+        f.write(f"const int8_t mnist_test_data[{num_samples}][{input_dim}] = {{\n")
 
         for i, data in enumerate(all_data):
             f.write("    {")
             # Write 16 values per line for readability
-            for j in range(0, 256, 16):
+            for j in range(0, input_dim, 16):
                 chunk = data[j:j+16]
                 # Cast to uint8 for hex formatting, then back to int8 interpretation
-                hex_values = [f"0x{(val & 0xFF):02X}" for val in chunk]
+                hex_values = [f"0x{(int(val) & 0xFF):02X}" for val in chunk]
                 if j > 0:
                     f.write("     ")
                 f.write(", ".join(hex_values))
-                if j + 16 < 256:
+                if j + 16 < input_dim:
                     f.write(",\n")
             f.write("}")
             if i < num_samples - 1:
@@ -224,8 +231,8 @@ def main():
     parser.add_argument(
         '--output', '-o',
         type=str,
-        default='mnist_test_data_full.h',
-        help='Output header file name (default: mnist_test_data_full.h)'
+        default=None,
+        help='Output header file name (default: mnist_test_data_full.h or mnist_test_data_full_<NxN>.h)'
     )
     parser.add_argument(
         '--samples', '-n',
@@ -233,11 +240,24 @@ def main():
         default=10000,
         help='Number of samples to export (default: 10000)'
     )
+    parser.add_argument(
+        '--input-size',
+        type=int,
+        default=16,
+        help='Input size (e.g., 16 or 28). Default: 16'
+    )
 
     args = parser.parse_args()
 
     try:
-        export_mnist_to_header(args.output, args.samples)
+        if args.output is None:
+            if args.input_size == 16:
+                output = 'mnist_test_data_full.h'
+            else:
+                output = f'mnist_test_data_full_{args.input_size}x{args.input_size}.h'
+        else:
+            output = args.output
+        export_mnist_to_header(output, args.samples, input_size=args.input_size)
         print("\nTo use this data:")
         print("  1. Include in your C++ code: #include \"mnist_test_data_full.h\"")
         print("  2. Access data: mnist_test_data[index][pixel]")
