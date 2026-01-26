@@ -3,7 +3,7 @@
 package tpu.core
 
 import chisel3._
-import tpu.{MACInterconnect, TPUConfig}
+import tpu.{MACInterconnect, MACUnitBase, MACUnitIO, TPUConfig}
 
 /**
   * Multiply-Accumulate (MAC) Unit for Systolic Array
@@ -31,16 +31,8 @@ import tpu.{MACInterconnect, TPUConfig}
   *
   * @param config TPU configuration parameters
   */
-class MACUnit(config: TPUConfig) extends Module {
-  val io = IO(new Bundle {
-    val interconnect = new MACInterconnect(config.dataWidth)
-    val matOut       = Output(SInt(config.accWidth.W))
-    val sysReset     = Input(Bool())
-    // Debug outputs
-    val debug_accReg  = Output(SInt(config.accWidth.W))
-    val debug_upReg   = Output(SInt(config.dataWidth.W))
-    val debug_leftReg = Output(SInt(config.dataWidth.W))
-  })
+class MACUnit(config: TPUConfig) extends MACUnitBase {
+  val io = IO(new MACUnitIO(config))
 
   // Registers for systolic data flow
   val upReg   = RegInit(0.S(config.dataWidth.W))

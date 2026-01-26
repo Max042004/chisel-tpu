@@ -4,7 +4,7 @@ package tpu.core
 
 import chisel3._
 import chisel3.util._
-import tpu.TPUConfig
+import tpu.{MACUnitBase, TPUConfig}
 
 /**
   * Systolic Array for matrix multiplication
@@ -78,21 +78,25 @@ class SystolicArray(config: TPUConfig) extends Module {
 
   // Connect FIFOs for matrix A
   for (i <- 0 until config.n) {
-    fifosA(i).wrEn   := !io.stopRead
-    fifosA(i).rdEn   := io.rdEnA(i)
-    fifosA(i).dataIn := aInputs(i)
+    fifosA(i).wrEn    := !io.stopRead
+    fifosA(i).rdEn    := io.rdEnA(i)
+    fifosA(i).dataIn  := aInputs(i)
+    fifosA(i).sysReset := io.sysReset  // Reset FIFO state between computations
   }
 
   // Connect FIFOs for matrix B
   for (i <- 0 until config.n) {
-    fifosB(i).wrEn   := !io.stopRead
-    fifosB(i).rdEn   := io.rdEnB(i)
-    fifosB(i).dataIn := bInputs(i)
+    fifosB(i).wrEn    := !io.stopRead
+    fifosB(i).rdEn    := io.rdEnB(i)
+    fifosB(i).dataIn  := bInputs(i)
+    fifosB(i).sysReset := io.sysReset  // Reset FIFO state between computations
   }
 
   // Create N×N grid of MAC units
-  val macGrid = Seq.tabulate(config.n, config.n) { (i, j) =>
-    Module(new MACUnit(config))
+  // Use MACUnitPO2 (shift-based) if PO2 mode is enabled, otherwise use standard MACUnit (multiply-based)
+  val macGrid: Seq[Seq[MACUnitBase]] = Seq.tabulate(config.n, config.n) { (i, j) =>
+    if (config.usePO2) Module(new MACUnitPO2(config))
+    else Module(new MACUnit(config))
   }
 
   // Wire networks for systolic interconnect

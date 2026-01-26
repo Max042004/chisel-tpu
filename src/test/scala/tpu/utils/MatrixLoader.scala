@@ -221,6 +221,98 @@ object MatrixLoader {
   }
 
   /**
+   * Load matrix A into TPUTestHarness using tiled packing.
+   *
+   * Layout:
+   * - Data is stored by M tile (row block), then by K column.
+   * - Each word packs one column of the tile (one element per row in the tile).
+   */
+  def loadMatrixATiled(
+    harness: TPUTestHarness,
+    values: Array[Int],
+    rows: Int,
+    cols: Int
+  )(implicit config: TPUConfig): Unit = {
+    require(values.length == rows * cols,
+      s"Array has ${values.length} values, expected ${rows * cols}")
+
+    val tileSize = config.n
+    val mTiles = (rows + tileSize - 1) / tileSize
+
+    val words = for {
+      mTile <- 0 until mTiles
+      k <- 0 until cols
+    } yield {
+      var word = 0L
+      for (i <- 0 until tileSize) {
+        val row = mTile * tileSize + i
+        val value = if (row < rows) values(row * cols + k) else 0
+        word |= (value & 0xFFL) << (i * 8)
+      }
+      (word & 0xFFFFFFFFL).toInt
+    }
+
+    harness.io.testMode.poke(true.B)
+    harness.io.bufA_wrEn.poke(false.B)
+    harness.clock.step(1)
+
+    words.zipWithIndex.foreach { case (word, addr) =>
+      harness.io.bufA_wrEn.poke(true.B)
+      harness.io.bufA_addr.poke(addr.U)
+      harness.io.bufA_wrData.poke((word & 0xFFFFFFFFL).U)
+      harness.clock.step(1)
+    }
+
+    harness.io.bufA_wrEn.poke(false.B)
+  }
+
+  /**
+   * Load matrix B into TPUTestHarness using tiled packing.
+   *
+   * Layout:
+   * - Data is stored by N tile (column block), then by K row.
+   * - Each word packs one row of the tile (one element per column in the tile).
+   */
+  def loadMatrixBTiled(
+    harness: TPUTestHarness,
+    values: Array[Int],
+    rows: Int,
+    cols: Int
+  )(implicit config: TPUConfig): Unit = {
+    require(values.length == rows * cols,
+      s"Array has ${values.length} values, expected ${rows * cols}")
+
+    val tileSize = config.n
+    val nTiles = (cols + tileSize - 1) / tileSize
+
+    val words = for {
+      nTile <- 0 until nTiles
+      k <- 0 until rows
+    } yield {
+      var word = 0L
+      for (j <- 0 until tileSize) {
+        val col = nTile * tileSize + j
+        val value = if (col < cols) values(k * cols + col) else 0
+        word |= (value & 0xFFL) << (j * 8)
+      }
+      (word & 0xFFFFFFFFL).toInt
+    }
+
+    harness.io.testMode.poke(true.B)
+    harness.io.bufB_wrEn.poke(false.B)
+    harness.clock.step(1)
+
+    words.zipWithIndex.foreach { case (word, addr) =>
+      harness.io.bufB_wrEn.poke(true.B)
+      harness.io.bufB_addr.poke(addr.U)
+      harness.io.bufB_wrData.poke((word & 0xFFFFFFFFL).U)
+      harness.clock.step(1)
+    }
+
+    harness.io.bufB_wrEn.poke(false.B)
+  }
+
+  /**
    * Read matrix C from TPUTestHarness
    */
   def readMatrixC(
@@ -287,6 +379,33 @@ object MatrixLoader {
   }
 
   /**
+   * Load matrix A from a hex file into TPUTestHarness using tiled packing.
+   */
+  def loadMatrixATiledFromFile(
+    harness: TPUTestHarness,
+    hexFilePath: String,
+    rows: Int,
+    cols: Int
+  )(implicit config: TPUConfig): Unit = {
+    val source = Source.fromFile(hexFilePath)
+    val values = try {
+      source.getLines()
+        .map(_.trim)
+        .filter(_.nonEmpty)
+        .map(hex => Integer.parseInt(hex, 16).toShort.toInt)
+        .toArray
+    } finally {
+      source.close()
+    }
+
+    val expectedSize = rows * cols
+    require(values.length == expectedSize,
+      s"File $hexFilePath has ${values.length} values, expected $expectedSize (${rows}x${cols})")
+
+    loadMatrixATiled(harness, values, rows, cols)
+  }
+
+  /**
    * Load matrix B from a hex file into TPUTestHarness
    */
   def loadMatrixBFromFile(
@@ -313,6 +432,33 @@ object MatrixLoader {
       s"File $hexFilePath has ${values.length} values, expected $expectedSize (${rows}x${cols})")
 
     loadMatrixB(harness, values, rows, cols, packWidth)
+  }
+
+  /**
+   * Load matrix B from a hex file into TPUTestHarness using tiled packing.
+   */
+  def loadMatrixBTiledFromFile(
+    harness: TPUTestHarness,
+    hexFilePath: String,
+    rows: Int,
+    cols: Int
+  )(implicit config: TPUConfig): Unit = {
+    val source = Source.fromFile(hexFilePath)
+    val values = try {
+      source.getLines()
+        .map(_.trim)
+        .filter(_.nonEmpty)
+        .map(hex => Integer.parseInt(hex, 16).toShort.toInt)
+        .toArray
+    } finally {
+      source.close()
+    }
+
+    val expectedSize = rows * cols
+    require(values.length == expectedSize,
+      s"File $hexFilePath has ${values.length} values, expected $expectedSize (${rows}x${cols})")
+
+    loadMatrixBTiled(harness, values, rows, cols)
   }
 
   /**

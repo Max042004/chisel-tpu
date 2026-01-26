@@ -36,9 +36,13 @@ import tpu.{GlobalBufferIO, TPUConfig}
   *   - 2×2 matrix (padded to 4×4): Still k=4 (hardware is 4×4)
   *   - 4×8 @ 8×4 (2 k-tiles): Would need k=8
   *
-  * io.m, io.n: Number of tiles in M and N dimensions (for multi-tile)
+  * io.m, io.n: Number of tiles in M and N dimensions
   *   - Single tile: m=1, n=1
-  *   - Multi-tile requires FSM enhancement (not yet implemented)
+  *   - Multi-tile supported (tile loops handled in control FSM)
+  *
+  * Buffer layout for tiling:
+  *   - Buffer A: stored by M tile, then by K column (one word per column).
+  *   - Buffer B: stored by N tile, then by K row (one word per row).
   *
   * Data Flow:
   *   - Each word from buffer A feeds all N row FIFOs with one element
@@ -101,6 +105,10 @@ class TPUControl(config: TPUConfig) extends Module {
   val addrB = RegInit(0.U(config.bufferAddrWidth.W))
   val addrC = RegInit(0.U(config.bufferAddrWidth.W))
 
+  // Tile indices
+  val tileRow = RegInit(0.U(io.m.getWidth.W))
+  val tileCol = RegInit(0.U(io.n.getWidth.W))
+
   // Write counter for buffer C (writes N rows, each row is one 64-bit word)
   val writeCnt = RegInit(0.U(log2Ceil(config.n + 1).W))
 
@@ -142,6 +150,9 @@ class TPUControl(config: TPUConfig) extends Module {
         addrA := 0.U
         addrB := 0.U
         addrC := 0.U
+        tileRow := 0.U
+        tileCol := 0.U
+        writeCnt := 0.U
       }
     }
 
@@ -177,20 +188,36 @@ class TPUControl(config: TPUConfig) extends Module {
 
       when(cntEnd) {
         state := sWrite
+        // Set base address for this tile's output row 0
+        addrC := (tileRow * io.n * config.n.U + tileCol)(config.bufferAddrWidth - 1, 0)
         // Do NOT reset sysResetReg here - we need to read matOut first!
       }
     }
 
     is(sWrite) {
       // Write results to buffer C
-      // Write one row per cycle (each row = 4 x 16-bit values = 64 bits)
+      // Write one row per cycle (each row = N x 16-bit values = 64 bits for N=4)
       writeCnt := writeCnt + 1.U
-      addrC    := addrC + 1.U
+      addrC    := addrC + io.n  // Advance by tile columns per output row
 
       when(writeCnt === (config.n - 1).U) {
-        state       := sFinish
-        writeCnt    := 0.U
         sysResetReg := true.B  // Reset accumulators AFTER writing results
+        writeCnt    := 0.U
+
+        val lastTile = (tileRow === (io.m - 1.U)) && (tileCol === (io.n - 1.U))
+        val nextTileRow = Mux(tileCol === (io.n - 1.U), tileRow + 1.U, tileRow)
+        val nextTileCol = Mux(tileCol === (io.n - 1.U), 0.U, tileCol + 1.U)
+
+        when(lastTile) {
+          state := sFinish
+        }.otherwise {
+          tileRow := nextTileRow
+          tileCol := nextTileCol
+          addrA := (nextTileRow * io.k)(config.bufferAddrWidth - 1, 0)
+          addrB := (nextTileCol * io.k)(config.bufferAddrWidth - 1, 0)
+          addrC := (nextTileRow * io.n * config.n.U + nextTileCol)(config.bufferAddrWidth - 1, 0)
+          state := sIdle2
+        }
       }
     }
 

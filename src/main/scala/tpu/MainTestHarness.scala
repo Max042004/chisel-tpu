@@ -7,11 +7,31 @@ import chisel3.stage.ChiselStage
 import tpu.core._
 
 object MainTestHarness extends App {
-  println("Generating Verilog for TPU Test Harness...")
-  val config = TPUConfig(n = 4, dataWidth = 8)
+  // Parse command line arguments for configuration selection
+  // Usage: runMain tpu.MainTestHarness [config_name]
+  // Available configs: standard8bit (default), po2_8bit, po2_4bit
+  val configName = args.headOption.getOrElse("standard8bit")
+  val config = TPUConfigPresets(configName)
+
+  // Determine output directory and module name based on config
+  val (outputDir, moduleName) = configName.toLowerCase match {
+    case "standard8bit" | "standard" => ("generated_testharness", "TPUTestHarnessGen")
+    case "po2_8bit" | "po28bit"      => ("generated_testharness_po2_8bit", "TPUTestHarnessPO2_8bit")
+    case "po2_4bit" | "po24bit"      => ("generated_testharness_po2_4bit", "TPUTestHarnessPO2_4bit")
+    case _                           => ("generated_testharness", "TPUTestHarnessGen")
+  }
+
+  println(s"Generating Verilog for TPU Test Harness (${configName})...")
+  println(s"  Configuration: ${configName}")
   println(s"  Data width: ${config.dataWidth} bits")
   println(s"  Accumulator width: ${config.accWidth} bits")
   println(s"  Buffer depth: ${config.bufferDepth} words")
+  println(s"  Use PO2 (shift-based MAC): ${config.usePO2}")
+  if (config.usePO2) {
+    println(s"  PO2 exponent bits: ${config.po2ExpBits}")
+    println(s"  PO2 exponent bias: ${config.po2ExpBias}")
+  }
+  println(s"  Output directory: ${outputDir}")
 
   // Move TPUTestHarness to main package temporarily for Verilog generation
   class TPUTestHarnessGen(config: TPUConfig = TPUConfig()) extends Module {
@@ -109,8 +129,13 @@ object MainTestHarness extends App {
 
   (new ChiselStage).emitVerilog(
     new TPUTestHarnessGen(config),
-    Array("--target-dir", "generated_testharness")
+    Array("--target-dir", outputDir)
   )
 
-  println("Verilog generation complete! Check generated_testharness/ directory")
+  println(s"Verilog generation complete! Check ${outputDir}/ directory")
+  println(s"\nGenerated module: TPUTestHarnessGen.v")
+  println(s"To generate other configurations:")
+  println(s"  sbt \"runMain tpu.MainTestHarness standard8bit\"  # Standard 8-bit (with multipliers)")
+  println(s"  sbt \"runMain tpu.MainTestHarness po2_8bit\"      # PO2 8-bit (shift-based)")
+  println(s"  sbt \"runMain tpu.MainTestHarness po2_4bit\"      # PO2 4-bit (shift-based)")
 }

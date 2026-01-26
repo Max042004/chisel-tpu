@@ -37,6 +37,8 @@ class SyncFIFO(config: TPUConfig) extends Module {
     val dataOut = Output(SInt(config.dataWidth.W))
     val empty   = Output(Bool())
     val full    = Output(Bool())
+    // Reset control (from systolic array)
+    val sysReset = Input(Bool())
     // Debug outputs
     val debug_wrPtr = Output(UInt(log2Ceil(config.fifoDepth).W))
     val debug_rdPtr = Output(UInt(log2Ceil(config.fifoDepth).W))
@@ -56,23 +58,31 @@ class SyncFIFO(config: TPUConfig) extends Module {
   // Data output register
   val dataOutReg = RegInit(0.S(config.dataWidth.W))
 
-  // Write logic
-  when(io.wrEn && !io.full) {
-    buffer(wrPtr) := io.dataIn
-    wrPtr := Mux(wrPtr === (config.fifoDepth - 1).U, 0.U, wrPtr + 1.U)
-  }
+  // Systolic reset clears FIFO state for next computation
+  when(io.sysReset) {
+    wrPtr := 0.U
+    rdPtr := 0.U
+    count := 0.U
+    dataOutReg := 0.S
+  }.otherwise {
+    // Write logic
+    when(io.wrEn && !io.full) {
+      buffer(wrPtr) := io.dataIn
+      wrPtr := Mux(wrPtr === (config.fifoDepth - 1).U, 0.U, wrPtr + 1.U)
+    }
 
-  // Read logic
-  when(io.rdEn && !io.empty) {
-    dataOutReg := buffer(rdPtr)
-    rdPtr := Mux(rdPtr === (config.fifoDepth - 1).U, 0.U, rdPtr + 1.U)
-  }
+    // Read logic
+    when(io.rdEn && !io.empty) {
+      dataOutReg := buffer(rdPtr)
+      rdPtr := Mux(rdPtr === (config.fifoDepth - 1).U, 0.U, rdPtr + 1.U)
+    }
 
-  // Count management
-  when(io.rdEn && !io.empty && !io.wrEn) {
-    count := count - 1.U
-  }.elsewhen(io.wrEn && !io.full && !io.rdEn) {
-    count := count + 1.U
+    // Count management
+    when(io.rdEn && !io.empty && !io.wrEn) {
+      count := count - 1.U
+    }.elsewhen(io.wrEn && !io.full && !io.rdEn) {
+      count := count + 1.U
+    }
   }
 
   // Status signals

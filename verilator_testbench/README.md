@@ -1,103 +1,78 @@
-# TPU BitNetMCU 8-bit Model Verilator Simulation
+# TPU Verilator Testbench
 
-This directory contains a Verilator-based simulation testbench for running the BitNetMCU 8-bit quantized model on the Chisel-based TPU hardware accelerator.
+This directory contains a Verilator-based simulation testbench for MNIST digit classification on the Chisel TPU. It supports multiple architectures, including the 4-bit FC model used for accuracy testing.
 
-**Features:**
-- Full MNIST dataset testing support (up to 10,000 samples)
-- Random sampling for statistical accuracy validation
-- Comprehensive accuracy tracking and reporting
-- Performance benchmarking (cycles, throughput)
-- Command-line configuration
-- Progress reporting
+## Supported Architectures
 
-## Overview
+| Architecture | Description | Quantization | MAC Operation | Hardware |
+|-------------|-------------|--------------|---------------|----------|
+| `fc_4bit` | FC model with 4-bit symmetric weights | 4-bit weights, 8-bit activations | `a * b` | Multipliers |
+| `standard` | Baseline FC (8-bit weights) | 8-bit fixed-point | `a * b` | Multipliers |
+| `po2_8bit` | Power-of-2 TPU | 8-bit PO2 | `a << (exp - 64)` | Shifters only |
+| `po2_4bit` | Power-of-2 TPU | 4-bit PO2 | `a << (exp - 4)` | Shifters only |
 
-The testbench simulates a fully connected neural network (MNIST classifier) running on a 4×4 systolic array TPU. The model uses 8-bit quantized weights and processes matrix multiplications in hardware.
+Default build is `fc_4bit`. Override with `make ARCH=standard`, `make ARCH=po2_8bit`, or `make ARCH=po2_4bit`.
 
-### Model Architecture
+## Quick Start
 
-The model (`BitNetMCU_model_8bit.h`) contains 4 fully connected layers:
-
-- **Layer L3**: 784 inputs → 256 outputs
-- **Layer L5**: 128 inputs → 784 outputs
-- **Layer L7**: 16 inputs → 128 outputs
-- **Layer L9**: 10 inputs → 16 outputs (classification layer)
-
-Each layer is followed by ReLU activation and normalization to 8-bit values.
-
-## Hardware Architecture
-
-### TPU Configuration
-
-- **Systolic Array Size**: 4×4 MAC units
-- **Data Width**: 8 bits (signed)
-- **Accumulator Width**: 21 bits (signed)
-- **Buffer Depth**: 256 words
-- **Word Width**: 32 bits (packs 4×8-bit values)
-- **Extended Word Width**: 64 bits (for output buffer, packs 4×16-bit values)
-
-### TPU Components
-
-1. **Global Buffers (3×)**:
-   - Buffer A: Input activations
-   - Buffer B: Weight matrix
-   - Buffer C: Output results
-
-2. **Systolic Array**:
-   - 4×4 grid of MAC (Multiply-Accumulate) units
-   - Processes matrix tiles in a pipelined fashion
-   - Each MAC unit has a 21-bit accumulator
-
-3. **Control Unit (FSM)**:
-   - Orchestrates data flow
-   - Manages buffer reads/writes
-   - Controls systolic array timing
-
-## Files
-
-- `tpu_sim.cpp`: Main C++ testbench for Verilator
-- `Makefile`: Build configuration
-- `../generated_testharness/TPUTestHarnessGen.v`: Generated Verilog from Chisel
-- `../BitNetMCU_model_8bit.h`: 8-bit quantized model weights
-
-## Building
-
-### Prerequisites
-
-- Verilator 5.020 or later
-- G++ with C++11 support
-- Make
-- Python 3 with PyTorch (optional, for full MNIST dataset)
-
-### Quick Start
+### 1) Generate Verilog
 
 ```bash
-# Build with 10-sample dataset (no PyTorch required)
+# From project root directory
+# Standard (also used by fc_4bit)
+sbt "runMain tpu.MainTestHarness standard8bit"
+
+# PO2 8-bit
+sbt "runMain tpu.MainTestHarness po2_8bit"
+
+# PO2 4-bit
+sbt "runMain tpu.MainTestHarness po2_4bit"
+
+# Or generate all from this folder
+cd verilator_testbench && make gen-all-verilog
+```
+
+### 2) Build the Testbench
+
+```bash
+cd verilator_testbench
+
+# Build default (fc_4bit)
 make
 
-# Run quick test
+# Build specific architecture
+make ARCH=standard
+make ARCH=fc_4bit
+make ARCH=po2_8bit
+make ARCH=po2_4bit
+
+# Build all architectures
+make all-arch
+```
+
+### 3) Run Tests
+
+```bash
+# Quick test (10 samples, verbose)
 make run
 
-# For full MNIST dataset (requires PyTorch):
-pip3 install torch torchvision
-make mnist_data      # Generate full dataset
-make clean && make   # Rebuild with full dataset
+# Test all available samples
+make test
+
+# Test 100 random samples
+make test-100
+
+# Test 1000 samples (performance benchmark)
+make test-1000
+
+# Run with waveform tracing
+make run-trace
 ```
 
-### Build Options
+## Command-Line Options
 
 ```bash
-make              # Build testbench
-make mnist_data   # Generate full MNIST dataset (requires PyTorch)
-make help         # Show all available targets
-```
-
-## Running
-
-### Command-Line Options
-
-```bash
-./obj_dir/VTPUTestHarnessGen [OPTIONS]
+./obj_dir_<arch>/VTPUTestHarnessGen [OPTIONS]
 
 Options:
   -n, --samples N    Test N random samples (default: 100)
@@ -107,198 +82,275 @@ Options:
   -h, --help         Show help message
 ```
 
-### Quick Tests
+## Model Files
+
+| Architecture | Model File | Status |
+|-------------|------------|--------|
+| fc_4bit | `models/trained/mnist_fc.h` | Default (trained model) |
+| standard | `models/trained/mnist_fc_8bit.h` | Generated by training |
+| po2_8bit | `../mnist_models/BitNetMCU_model_po2_8bit.h` | Placeholder |
+| po2_4bit | `../mnist_models/BitNetMCU_model_po2_4bit.h` | Placeholder |
+
+**Note:** The PO2 model files are placeholders. To get good PO2 accuracy, train models with PO2 quantization constraints and export them in the PO2 format.
+Use `MODEL_SET=original` to point to `models/original/BitNetMCU_model_fc*.h`. For 28x28, filenames include `_28x28`.
+
+## Model Architecture
+
+**FC 4-bit model (`mnist_fc.h`):**
+- L1: 256 inputs -> 64 outputs
+- L2: 64 inputs -> 64 outputs
+- L3: 64 inputs -> 64 outputs
+- L4: 64 inputs -> 10 outputs (classification)
+
+**Standard 8-bit baseline (`mnist_fc_8bit.h`):**
+- L1: 256 inputs -> 64 outputs
+- L2: 64 inputs -> 64 outputs
+- L3: 64 inputs -> 64 outputs
+- L4: 64 inputs -> 10 outputs (classification)
+
+All layers use ReLU + normalization to 8-bit values in software.
+
+## Weight Format Details
+
+### Standard 8-bit
+- Weights are 8-bit signed integers (-128 to 127)
+- 4 weights packed per 32-bit word (big-endian)
+- MAC: `accumulator += activation * weight`
+
+### FC 4-bit (symmetric)
+- 4-bit weights are packed as nibbles, 8 weights per 32-bit word (big-endian)
+- Decode: sign bit + 3-bit magnitude, value = sign * (1 + 2 * magnitude)
+- Weights are decoded to 8-bit before MAC
+
+### PO2 8-bit
+- Weight format: `[sign(1) | exponent(7)]`
+- Value = sign * 2^(exponent - 64)
+- 4 weights packed per 32-bit word
+- MAC: `accumulator += activation << (exponent - 64)` with sign
+
+### PO2 4-bit
+- Weight format: `[sign(1) | exponent(3)]`
+- Value = sign * 2^(exponent - 4)
+- 8 weights packed per 32-bit word
+- MAC: `accumulator += activation << (exponent - 4)` with sign
+
+## MNIST Test Data
+
+By default, the testbench uses a 10-sample dataset. For the full 10,000-sample MNIST test set:
 
 ```bash
-# Run with 10 samples (verbose)
-make run
-
-# Test all available samples
-make test
-
-# Test 100 random samples
-make test-100
-
-# Performance benchmark with 1000 samples
-make test-1000
-
-# Single inference with waveform tracing
-make run-trace
-```
-
-### Example Usage
-
-```bash
-# Test 50 random samples
-./obj_dir/VTPUTestHarnessGen -n 50
-
-# Test all samples with verbose output
-./obj_dir/VTPUTestHarnessGen --all --verbose
-
-# Reproducible test with specific seed
-./obj_dir/VTPUTestHarnessGen -n 100 --seed 123
-```
-
-## Performance Results
-
-From a test run with 10 samples:
-
-```
-Accuracy: 20.00% (2/10 correct)
-
-Performance Metrics:
-  Avg cycles/inference: 101,680 cycles
-  Simulation time: 0.38 seconds
-  Throughput: 26.0 inferences/sec
-```
-
-**Layer Breakdown:**
-- Layer L3: 784 → 256 (majority of computation)
-- Layer L5: 128 → 784
-- Layer L7: 16 → 128
-- Layer L9: 10 → 16
-
-**Note**: Cycle count includes:
-- Matrix buffer loading overhead
-- Tile-by-tile processing
-- Result readback
-- ReLU/normalization (software)
-
-## How It Works
-
-### 1. Matrix Loading
-
-For each layer, the testbench:
-- Loads input activations into Buffer A (packed as 4×8-bit per 32-bit word)
-- Loads weight matrix into Buffer B (transposed for systolic array)
-- Processes output in tiles (4×4 elements at a time)
-
-### 2. Hardware Computation
-
-The TPU performs matrix multiplication:
-```
-C[m×n] = A[m×k] × B[k×n]
-```
-
-The systolic array processes data in a wave-like pattern:
-- Data flows from top-to-bottom (matrix A)
-- Data flows from left-to-right (matrix B)
-- Results accumulate in MAC units
-
-### 3. Result Readback
-
-After computation:
-- Results are packed in Buffer C (4×16-bit per 64-bit word)
-- Testbench reads and unpacks the values
-- Values are passed through ReLU+normalization in software
-
-### 4. Layer Chaining
-
-The output of one layer becomes the input to the next, creating a complete neural network inference pipeline.
-
-## Limitations
-
-1. **Tile Size**: Limited to 4×4 tiles, larger matrices require tiling
-2. **Buffer Size**: 256 words limits maximum matrix dimensions
-3. **8-bit Precision**: Quantized weights may lose some accuracy
-4. **Software Activation**: ReLU/normalization done in software (could be accelerated)
-
-## Full MNIST Dataset Testing
-
-### Generating the Dataset
-
-The testbench supports testing with the complete MNIST test dataset (10,000 samples):
-
-```bash
-# Install PyTorch
 pip3 install torch torchvision
-
-# Generate MNIST data file (~3-4 MB)
 make mnist_data
-
-# Rebuild testbench with full dataset support
 make clean && make
 ```
 
-The `generate_mnist_data.py` script:
-1. Downloads MNIST test dataset using PyTorch
-2. Preprocesses images (resize to 16×16, normalize, quantize to 8-bit)
-3. Exports to C header file: `mnist_test_data_full.h`
+The dataset is resized to 16x16 and quantized to 8-bit signed values.
 
-### Testing Strategy
+## Training and Export (Baseline vs Quantized)
 
-**Quick Validation (10-100 samples)**
+Baseline definition: train with float32 weights, then quantize weights to 8-bit integer range.
+Quantized comparison: export 4-bit symmetric weights from the same trained model.
+
 ```bash
-make test-100
-```
-- Fast iteration during development
-- Statistical sampling provides good confidence
-- Runtime: ~1-2 minutes
+# Dependencies
+pip3 install torch torchvision pillow
 
-**Full Accuracy Test (10,000 samples)**
+# Train and export headers (defaults to models/trained/)
+python3 train_mnist_fc.py --epochs 10
+```
+
+If your machine cannot download MNIST via torchvision, place these files in `verilator_testbench/` and rerun (auto-detected):
+- `train-images-idx3-ubyte.gz`
+- `train-labels-idx1-ubyte.gz`
+- `t10k-images-idx3-ubyte.gz`
+- `t10k-labels-idx1-ubyte.gz`
+
+You can also pass paths explicitly:
+
 ```bash
-./obj_dir/VTPUTestHarnessGen --all
+python3 train_mnist_fc.py \
+  --train-images ./train-images-idx3-ubyte.gz \
+  --train-labels ./train-labels-idx1-ubyte.gz \
+  --test-images ./t10k-images-idx3-ubyte.gz \
+  --test-labels ./t10k-labels-idx1-ubyte.gz
 ```
-- Complete accuracy validation
-- Matches reference implementation
-- Runtime: ~20-30 minutes
 
-**Performance Benchmarking (1000 samples)**
+Outputs (in `models/trained/` by default):
+- `mnist_fc_8bit.h` (baseline 8-bit weights for `ARCH=standard`)
+- `mnist_fc.h` (4-bit symmetric weights for `ARCH=fc_4bit`)
+
+The script also reports float32 accuracy and inference-style accuracy for int8 and 4-bit weights.
+
+If the output files already exist, the script writes timestamped variants (e.g., `mnist_fc_8bit_trained_YYYYMMDD_HHMMSS.h`). Use `--overwrite` to replace the originals.
+
+## End-to-End Workflow (Training -> TPU Inference)
+
+Prerequisite: put these MNIST IDX files in the repo root:
+`train-images-idx3-ubyte.gz`, `train-labels-idx1-ubyte.gz`,
+`t10k-images-idx3-ubyte.gz`, `t10k-labels-idx1-ubyte.gz`.
+
+### One-command script
+
 ```bash
-make test-1000
+./run_end_to_end.sh --input-size 28 --epochs 10 --seed -1
 ```
-- Balance between speed and statistical significance
-- Good for performance characterization
-- Runtime: ~5-10 minutes
 
-### Random Sampling
+### 28x28 workflow
 
-The testbench uses random sampling for efficiency:
-- Selects N samples uniformly from the full dataset
-- Uses configurable seed for reproducibility
-- Provides statistical confidence with faster turnaround
-
-Example:
 ```bash
-# Same samples each time (reproducible)
-./obj_dir/VTPUTestHarnessGen -n 100 --seed 42
+# Train and export (writes to models/trained/)
+python3 train_mnist_fc.py \
+  --input-size 28 --epochs 10 --seed -1 --overwrite \
+  --train-images ./train-images-idx3-ubyte.gz \
+  --train-labels ./train-labels-idx1-ubyte.gz \
+  --test-images ./t10k-images-idx3-ubyte.gz \
+  --test-labels ./t10k-labels-idx1-ubyte.gz
 
-# Different random samples
-./obj_dir/VTPUTestHarnessGen -n 100 --seed 123
+# Generate test dataset header
+cd verilator_testbench
+python3 generate_mnist_data.py --input-size 28
+
+# Generate Verilog (once)
+cd .. && sbt "runMain tpu.MainTestHarness standard8bit"
+
+# Build + run inference (FC 4-bit)
+make ARCH=fc_4bit INPUT_SIZE=28 MODEL_SET=trained
+./obj_dir_fc_4bit/VTPUTestHarnessGen --all
 ```
+
+### 16x16 workflow
+
+```bash
+python3 train_mnist_fc.py \
+  --input-size 16 --epochs 10 --seed -1 --overwrite \
+  --train-images ./train-images-idx3-ubyte.gz \
+  --train-labels ./train-labels-idx1-ubyte.gz \
+  --test-images ./t10k-images-idx3-ubyte.gz \
+  --test-labels ./t10k-labels-idx1-ubyte.gz
+
+python3 generate_mnist_data.py --input-size 16
+
+cd .. && sbt "runMain tpu.MainTestHarness standard8bit"
+
+make ARCH=fc_4bit INPUT_SIZE=16 MODEL_SET=trained
+./obj_dir_fc_4bit/VTPUTestHarnessGen --all
+```
+
+## Performance Results (FC 4-bit)
+
+Example results from a full 10,000-sample run:
+
+```
+Correct predictions: 9766 / 10000
+Accuracy: 97.66%
+
+Per-Class Accuracy:
+Class | Total | Correct | Accuracy
+------+-------+---------+---------
+  0   |   980 |    968  |  98.78%
+  1   |  1135 |   1130  |  99.56%
+  2   |  1032 |   1004  |  97.29%
+  3   |  1010 |    995  |  98.51%
+  4   |   982 |    971  |  98.88%
+  5   |   892 |    879  |  98.54%
+  6   |   958 |    930  |  97.08%
+  7   |  1028 |   1012  |  98.44%
+  8   |   974 |    916  |  94.05%
+  9   |  1009 |    961  |  95.24%
+
+Performance Metrics:
+  Total inferences: 10000
+  Total cycles: 1584000000
+  Avg cycles/inference: 158400
+  Min cycles: 158400
+  Max cycles: 158400
+  Simulation time: 147.86 seconds
+  Throughput: 67.6 inferences/sec
+```
+
+## Determinism and Validation Notes
+
+Full-dataset results are deterministic because the weights, inputs, and hardware path are fixed. If you run `--all`, you should see the same accuracy every time. To sanity-check that the full dataset is actually being used:
+
+```bash
+./obj_dir_fc_4bit/VTPUTestHarnessGen -n 100 --seed 1
+./obj_dir_fc_4bit/VTPUTestHarnessGen -n 100 --seed 2
+```
+
+Different seeds should give slightly different accuracies on subsets. You can also verify the banner reports "Dataset size: 10000 samples" when built with `USE_FULL_MNIST_DATA`.
+
+## Makefile Targets
+
+| Target | Description |
+|--------|-------------|
+| `make` | Build default (fc_4bit) architecture |
+| `make ARCH=<arch>` | Build specific architecture |
+| `make all-arch` | Build all architectures |
+| `make gen-all-verilog` | Generate Verilog for all architectures |
+| `make run` | Quick test (10 samples, verbose) |
+| `make test` | Test all available samples |
+| `make test-100` | Test 100 random samples |
+| `make test-1000` | Test 1000 samples |
+| `make run-trace` | Run with waveform tracing |
+| `make clean` | Clean current architecture build |
+| `make clean-all` | Clean all architecture builds |
+| `make distclean` | Clean everything including MNIST data |
+| `make mnist_data` | Generate full MNIST dataset |
+| `make help` | Show help |
+
+## Editor Setup (clangd)
+
+Generate `compile_flags.txt` with the local Verilator path:
+
+```bash
+./gen_compile_flags.sh
+```
+
+To target a different architecture in clangd, set `ARCH`:
+
+```bash
+ARCH=po2_8bit ./gen_compile_flags.sh
+```
+
+This reads `VERILATOR_ROOT` (or parses `verilator -V`) and avoids hardcoded macOS/Linux paths.
 
 ## Troubleshooting
 
-### Low Accuracy
+### Verilog Not Found
 
-If you see low accuracy (e.g., 20% or all predictions as 0):
-- Verify the model file (`BitNetMCU_model_8bit.h`) is trained correctly
-- Check that input data format matches model expectations
-- Compare with reference C implementation in `Reference/`
-
-### PyTorch Installation
-
-If `make mnist_data` fails with "No module named 'torch'":
-```bash
-# CPU-only PyTorch (faster download)
-pip3 install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+```
+Error: Verilog not found at ../generated_testharness/TPUTestHarnessGen.v
 ```
 
-### Compilation Issues
+Generate Verilog first:
 
-If you see narrowing conversion warnings, they're suppressed with `-Wno-narrowing` flag in the Makefile.
+```bash
+cd .. && sbt "runMain tpu.MainTestHarness standard8bit"
+```
 
-## Future Improvements
+### Verilator Not Found
 
-- [ ] Compare TPU results with software reference implementation
-- [ ] Add per-class accuracy metrics (confusion matrix)
-- [ ] Implement activation functions in hardware
-- [ ] Add support for larger models via streaming
-- [ ] Optimize buffer management to reduce overhead
-- [ ] Support multiple model files (fp130, etc.)
+```bash
+# Ubuntu/Debian
+sudo apt-get install verilator
+
+# macOS
+brew install verilator
+```
+
+### Low Accuracy with PO2 Models
+
+The PO2 model files are placeholders. For accurate results:
+1. Train a model with PO2 quantization constraints.
+2. Export weights in the packed PO2 format.
+3. Replace the placeholder model file.
 
 ## References
 
 - BitNetMCU: https://github.com/cpldcpu/BitNetMCU
 - Chisel HDL: https://www.chisel-lang.org/
 - Verilator: https://www.veripool.org/verilator/
+
+## License
+
+SPDX-License-Identifier: MIT
