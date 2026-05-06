@@ -1,1 +1,0 @@
-mnist_test_data_full_28x28.h

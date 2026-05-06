@@ -17,7 +17,7 @@
 #include "VTPUTestHarnessGen___024root.h"
 
 // SYMS CLASS (contains all model state)
-class alignas(VL_CACHE_LINE_BYTES) VTPUTestHarnessGen__Syms final : public VerilatedSyms {
+class alignas(VL_CACHE_LINE_BYTES)VTPUTestHarnessGen__Syms final : public VerilatedSyms {
   public:
     // INTERNAL STATE
     VTPUTestHarnessGen* const __Vm_modelp;
@@ -34,7 +34,7 @@ class alignas(VL_CACHE_LINE_BYTES) VTPUTestHarnessGen__Syms final : public Veril
     ~VTPUTestHarnessGen__Syms();
 
     // METHODS
-    const char* name() const { return TOP.vlNamep; }
+    const char* name() { return TOP.name(); }
 };
 
 #endif  // guard

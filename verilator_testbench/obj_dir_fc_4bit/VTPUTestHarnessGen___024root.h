@@ -10,7 +10,7 @@
 
 class VTPUTestHarnessGen__Syms;
 
-class alignas(VL_CACHE_LINE_BYTES) VTPUTestHarnessGen___024root final {
+class alignas(VL_CACHE_LINE_BYTES) VTPUTestHarnessGen___024root final : public VerilatedModule {
   public:
 
     // DESIGN SPECIFIC STATE
@@ -27,13 +27,37 @@ class alignas(VL_CACHE_LINE_BYTES) VTPUTestHarnessGen___024root final {
         VL_IN8(io_bufB_addr,7,0);
         VL_IN8(io_bufC_wrEn,0,0);
         VL_IN8(io_bufC_addr,7,0);
-        CData/*0:0*/ TPUTestHarnessGen__DOT__bufferA__DOT__io_wrEn;
-        CData/*7:0*/ TPUTestHarnessGen__DOT__bufferA__DOT__io_addr;
-        CData/*0:0*/ TPUTestHarnessGen__DOT__bufferB__DOT__io_wrEn;
-        CData/*7:0*/ TPUTestHarnessGen__DOT__bufferB__DOT__io_addr;
-        CData/*0:0*/ TPUTestHarnessGen__DOT__bufferC__DOT__io_wrEn;
-        CData/*7:0*/ TPUTestHarnessGen__DOT__bufferC__DOT__io_addr;
-        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__io_stopRead;
+        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray_io_stopRead;
+        CData/*7:0*/ TPUTestHarnessGen__DOT__bufferA__DOT__buffer_rdDataReg_MPORT_addr;
+        CData/*0:0*/ TPUTestHarnessGen__DOT__bufferA__DOT__buffer_MPORT_en;
+        CData/*7:0*/ TPUTestHarnessGen__DOT__bufferB__DOT__buffer_rdDataReg_MPORT_addr;
+        CData/*0:0*/ TPUTestHarnessGen__DOT__bufferB__DOT__buffer_MPORT_en;
+        CData/*7:0*/ TPUTestHarnessGen__DOT__bufferC__DOT__buffer_rdDataReg_MPORT_addr;
+        CData/*0:0*/ TPUTestHarnessGen__DOT__bufferC__DOT__buffer_MPORT_en;
+        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_io_empty;
+        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_io_full;
+        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_1_io_empty;
+        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_1_io_full;
+        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_2_io_empty;
+        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_2_io_full;
+        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_3_io_empty;
+        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_3_io_full;
+        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_4_io_empty;
+        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_4_io_full;
+        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_5_io_empty;
+        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_5_io_full;
+        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_6_io_empty;
+        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_6_io_full;
+        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_7_io_empty;
+        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_7_io_full;
+        CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_0_0_io_interconnect_upIn;
+        CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_0_0_io_interconnect_leftIn;
+        CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_0_1_io_interconnect_upIn;
+        CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_0_2_io_interconnect_upIn;
+        CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_0_3_io_interconnect_upIn;
+        CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_1_0_io_interconnect_leftIn;
+        CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_2_0_io_interconnect_leftIn;
+        CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_3_0_io_interconnect_leftIn;
         CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__rdEnADelayed_0;
         CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__rdEnADelayed_1;
         CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__rdEnADelayed_2;
@@ -42,8 +66,6 @@ class alignas(VL_CACHE_LINE_BYTES) VTPUTestHarnessGen___024root final {
         CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__rdEnBDelayed_1;
         CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__rdEnBDelayed_2;
         CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__rdEnBDelayed_3;
-        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO__DOT__io_empty;
-        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO__DOT__io_full;
         CData/*2:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO__DOT__wrPtr;
         CData/*2:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO__DOT__rdPtr;
         CData/*3:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO__DOT__count;
@@ -54,20 +76,18 @@ class alignas(VL_CACHE_LINE_BYTES) VTPUTestHarnessGen___024root final {
         CData/*2:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO__DOT___rdPtr_T_2;
         CData/*3:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO__DOT___count_T_1;
         CData/*3:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO__DOT___count_T_3;
-        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_1__DOT__io_empty;
-        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_1__DOT__io_full;
         CData/*2:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_1__DOT__wrPtr;
         CData/*2:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_1__DOT__rdPtr;
         CData/*3:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_1__DOT__count;
         CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_1__DOT__dataOutReg;
+    };
+    struct {
         CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_1__DOT___T_1;
         CData/*2:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_1__DOT___wrPtr_T_2;
         CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_1__DOT___T_3;
         CData/*2:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_1__DOT___rdPtr_T_2;
         CData/*3:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_1__DOT___count_T_1;
         CData/*3:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_1__DOT___count_T_3;
-        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_2__DOT__io_empty;
-        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_2__DOT__io_full;
         CData/*2:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_2__DOT__wrPtr;
         CData/*2:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_2__DOT__rdPtr;
         CData/*3:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_2__DOT__count;
@@ -78,10 +98,6 @@ class alignas(VL_CACHE_LINE_BYTES) VTPUTestHarnessGen___024root final {
         CData/*2:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_2__DOT___rdPtr_T_2;
         CData/*3:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_2__DOT___count_T_1;
         CData/*3:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_2__DOT___count_T_3;
-        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_3__DOT__io_empty;
-        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_3__DOT__io_full;
-    };
-    struct {
         CData/*2:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_3__DOT__wrPtr;
         CData/*2:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_3__DOT__rdPtr;
         CData/*3:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_3__DOT__count;
@@ -92,8 +108,6 @@ class alignas(VL_CACHE_LINE_BYTES) VTPUTestHarnessGen___024root final {
         CData/*2:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_3__DOT___rdPtr_T_2;
         CData/*3:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_3__DOT___count_T_1;
         CData/*3:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_3__DOT___count_T_3;
-        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_4__DOT__io_empty;
-        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_4__DOT__io_full;
         CData/*2:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_4__DOT__wrPtr;
         CData/*2:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_4__DOT__rdPtr;
         CData/*3:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_4__DOT__count;
@@ -104,8 +118,6 @@ class alignas(VL_CACHE_LINE_BYTES) VTPUTestHarnessGen___024root final {
         CData/*2:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_4__DOT___rdPtr_T_2;
         CData/*3:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_4__DOT___count_T_1;
         CData/*3:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_4__DOT___count_T_3;
-        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_5__DOT__io_empty;
-        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_5__DOT__io_full;
         CData/*2:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_5__DOT__wrPtr;
         CData/*2:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_5__DOT__rdPtr;
         CData/*3:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_5__DOT__count;
@@ -116,8 +128,6 @@ class alignas(VL_CACHE_LINE_BYTES) VTPUTestHarnessGen___024root final {
         CData/*2:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_5__DOT___rdPtr_T_2;
         CData/*3:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_5__DOT___count_T_1;
         CData/*3:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_5__DOT___count_T_3;
-        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_6__DOT__io_empty;
-        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_6__DOT__io_full;
         CData/*2:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_6__DOT__wrPtr;
         CData/*2:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_6__DOT__rdPtr;
         CData/*3:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_6__DOT__count;
@@ -128,8 +138,6 @@ class alignas(VL_CACHE_LINE_BYTES) VTPUTestHarnessGen___024root final {
         CData/*2:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_6__DOT___rdPtr_T_2;
         CData/*3:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_6__DOT___count_T_1;
         CData/*3:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_6__DOT___count_T_3;
-        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_7__DOT__io_empty;
-        CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_7__DOT__io_full;
         CData/*2:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_7__DOT__wrPtr;
         CData/*2:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_7__DOT__rdPtr;
         CData/*3:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_7__DOT__count;
@@ -138,24 +146,18 @@ class alignas(VL_CACHE_LINE_BYTES) VTPUTestHarnessGen___024root final {
         CData/*2:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_7__DOT___wrPtr_T_2;
         CData/*0:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_7__DOT___T_3;
         CData/*2:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_7__DOT___rdPtr_T_2;
-        CData/*3:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_7__DOT___count_T_1;
-        CData/*3:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_7__DOT___count_T_3;
-        CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_0_0__DOT__io_interconnect_upIn;
-        CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_0_0__DOT__io_interconnect_leftIn;
-        CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_0_0__DOT__upReg;
-        CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_0_0__DOT__leftReg;
-        CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_0_1__DOT__io_interconnect_upIn;
-        CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_0_1__DOT__upReg;
     };
     struct {
+        CData/*3:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_7__DOT___count_T_1;
+        CData/*3:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_7__DOT___count_T_3;
+        CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_0_0__DOT__upReg;
+        CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_0_0__DOT__leftReg;
+        CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_0_1__DOT__upReg;
         CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_0_1__DOT__leftReg;
-        CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_0_2__DOT__io_interconnect_upIn;
         CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_0_2__DOT__upReg;
         CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_0_2__DOT__leftReg;
-        CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_0_3__DOT__io_interconnect_upIn;
         CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_0_3__DOT__upReg;
         CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_0_3__DOT__leftReg;
-        CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_1_0__DOT__io_interconnect_leftIn;
         CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_1_0__DOT__upReg;
         CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_1_0__DOT__leftReg;
         CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_1_1__DOT__upReg;
@@ -164,7 +166,6 @@ class alignas(VL_CACHE_LINE_BYTES) VTPUTestHarnessGen___024root final {
         CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_1_2__DOT__leftReg;
         CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_1_3__DOT__upReg;
         CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_1_3__DOT__leftReg;
-        CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_2_0__DOT__io_interconnect_leftIn;
         CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_2_0__DOT__upReg;
         CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_2_0__DOT__leftReg;
         CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_2_1__DOT__upReg;
@@ -173,7 +174,6 @@ class alignas(VL_CACHE_LINE_BYTES) VTPUTestHarnessGen___024root final {
         CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_2_2__DOT__leftReg;
         CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_2_3__DOT__upReg;
         CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_2_3__DOT__leftReg;
-        CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_3_0__DOT__io_interconnect_leftIn;
         CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_3_0__DOT__upReg;
         CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_3_0__DOT__leftReg;
         CData/*7:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_3_1__DOT__upReg;
@@ -198,6 +198,7 @@ class alignas(VL_CACHE_LINE_BYTES) VTPUTestHarnessGen___024root final {
         CData/*0:0*/ TPUTestHarnessGen__DOT__control__DOT__rdEnBReg_2;
         CData/*0:0*/ TPUTestHarnessGen__DOT__control__DOT__rdEnBReg_3;
         CData/*0:0*/ TPUTestHarnessGen__DOT__control__DOT__sysResetReg;
+        CData/*7:0*/ TPUTestHarnessGen__DOT__control__DOT___GEN_4;
         CData/*7:0*/ TPUTestHarnessGen__DOT__control__DOT___GEN_12;
         CData/*7:0*/ TPUTestHarnessGen__DOT__control__DOT___GEN_13;
         CData/*2:0*/ TPUTestHarnessGen__DOT__control__DOT___GEN_14;
@@ -211,15 +212,16 @@ class alignas(VL_CACHE_LINE_BYTES) VTPUTestHarnessGen___024root final {
         CData/*0:0*/ TPUTestHarnessGen__DOT__control__DOT___GEN_42;
         CData/*0:0*/ TPUTestHarnessGen__DOT__control__DOT___GEN_43;
         CData/*0:0*/ TPUTestHarnessGen__DOT__control__DOT___GEN_44;
-        CData/*0:0*/ TPUTestHarnessGen__DOT__control__DOT___GEN_45;
     };
     struct {
+        CData/*0:0*/ TPUTestHarnessGen__DOT__control__DOT___GEN_45;
         CData/*0:0*/ TPUTestHarnessGen__DOT__control__DOT___GEN_46;
         CData/*0:0*/ TPUTestHarnessGen__DOT__control__DOT___GEN_47;
         CData/*0:0*/ TPUTestHarnessGen__DOT__control__DOT___GEN_81;
         CData/*0:0*/ __VstlFirstIteration;
         CData/*0:0*/ __VicoFirstIteration;
         CData/*0:0*/ __Vtrigprevexpr___TOP__clock__0;
+        CData/*0:0*/ __VactContinue;
         VL_IN16(io_m,15,0);
         VL_IN16(io_k,15,0);
         VL_IN16(io_n,15,0);
@@ -247,7 +249,7 @@ class alignas(VL_CACHE_LINE_BYTES) VTPUTestHarnessGen___024root final {
         SData/*9:0*/ TPUTestHarnessGen__DOT__control__DOT__nextTileCol;
         SData/*9:0*/ TPUTestHarnessGen__DOT__control__DOT___GEN_35;
         SData/*9:0*/ TPUTestHarnessGen__DOT__control__DOT___GEN_36;
-        SData/*9:0*/ TPUTestHarnessGen__DOT__control__DOT___GEN_123;
+        SData/*9:0*/ TPUTestHarnessGen__DOT__control__DOT___GEN_69;
         VL_IN(io_bufA_wrData,31,0);
         VL_OUT(io_bufA_rdData,31,0);
         VL_IN(io_bufB_wrData,31,0);
@@ -276,10 +278,10 @@ class alignas(VL_CACHE_LINE_BYTES) VTPUTestHarnessGen___024root final {
         IData/*20:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_2_1__DOT___accReg_T_2;
         IData/*20:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_2_2__DOT__accReg;
         IData/*20:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_2_2__DOT___accReg_T_2;
-        IData/*20:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_2_3__DOT__accReg;
-        IData/*20:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_2_3__DOT___accReg_T_2;
     };
     struct {
+        IData/*20:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_2_3__DOT__accReg;
+        IData/*20:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_2_3__DOT___accReg_T_2;
         IData/*20:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_3_0__DOT__accReg;
         IData/*20:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_3_0__DOT___accReg_T_2;
         IData/*20:0*/ TPUTestHarnessGen__DOT__systolicArray__DOT__macGrid_3_1__DOT__accReg;
@@ -303,19 +305,18 @@ class alignas(VL_CACHE_LINE_BYTES) VTPUTestHarnessGen___024root final {
         VlUnpacked<CData/*7:0*/, 8> TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_5__DOT__buffer;
         VlUnpacked<CData/*7:0*/, 8> TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_6__DOT__buffer;
         VlUnpacked<CData/*7:0*/, 8> TPUTestHarnessGen__DOT__systolicArray__DOT__SyncFIFO_7__DOT__buffer;
-        VlUnpacked<QData/*63:0*/, 1> __VstlTriggered;
-        VlUnpacked<QData/*63:0*/, 1> __VicoTriggered;
-        VlUnpacked<QData/*63:0*/, 1> __VactTriggered;
-        VlUnpacked<QData/*63:0*/, 1> __VnbaTriggered;
         VlUnpacked<CData/*0:0*/, 3> __Vm_traceActivity;
     };
+    VlTriggerVec<1> __VstlTriggered;
+    VlTriggerVec<1> __VicoTriggered;
+    VlTriggerVec<1> __VactTriggered;
+    VlTriggerVec<1> __VnbaTriggered;
 
     // INTERNAL VARIABLES
-    VTPUTestHarnessGen__Syms* vlSymsp;
-    const char* vlNamep;
+    VTPUTestHarnessGen__Syms* const vlSymsp;
 
     // CONSTRUCTORS
-    VTPUTestHarnessGen___024root(VTPUTestHarnessGen__Syms* symsp, const char* namep);
+    VTPUTestHarnessGen___024root(VTPUTestHarnessGen__Syms* symsp, const char* v__name);
     ~VTPUTestHarnessGen___024root();
     VL_UNCOPYABLE(VTPUTestHarnessGen___024root);
 
